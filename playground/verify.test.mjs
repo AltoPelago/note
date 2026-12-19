@@ -40,11 +40,11 @@ test('retry the entire snapshot if a CDN edge still serves an old asset', async 
 
 test('standalone verification uses tracked sources and checks every generated asset', async () => {
   const files = new Map();
-  for (const file of ['index.html', 'style.css', 'app.js', 'worker.js']) {
+  for (const file of ['sansa.html', 'sansa.css', 'sansa.js', 'index.html', 'style.css', 'app.js', 'worker.js']) {
     files.set(site + file, await readFile(new URL(file, import.meta.url)));
   }
   files.set(site, files.get(site + 'index.html'));
-  for (const file of ['sdk/browser.js', 'sdk/sdk.js', 'sdk/wasm/note.js']) {
+  for (const file of ['sansa-worker.js', 'sdk/browser.js', 'sdk/sdk.js', 'sdk/wasm/note.js']) {
     files.set(site + file, Buffer.from('export {};'));
   }
   const wasm = site + 'sdk/wasm/note_bg.wasm';
@@ -57,6 +57,7 @@ test('standalone verification uses tracked sources and checks every generated as
   assert.deepEqual(seen, new Set(files.keys()));
 
   for (const [bad, message] of [[site, /differs from artifact/], [site + 'worker.js', /differs from artifact/],
+    [site + 'sansa.js', /differs from artifact/], [site + 'sansa-worker.js', /Missing JavaScript/],
     [site + 'sdk/browser.js', /Missing JavaScript/], [wasm, /Invalid WASM/]]) {
     await assert.rejects(checkStandalone(async url =>
       url === bad ? Buffer.from('<html>missing</html>') : files.get(url), 0), message);

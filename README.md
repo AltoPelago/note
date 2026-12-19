@@ -11,6 +11,28 @@ an AES stream. Source layout and comments are outside this contract.
 and convert files in your browser. Documents stay on your device.
 You can also [run it locally](playground/README.md#run-locally).
 
+[Query a Note file with SANSA](https://altopelago.github.io/note/sansa.html)
+or try the sample catalog.
+
+## Choosing a format
+
+Use UTF-8 AEON for editable source, NEON for text with binary attachments
+and Film for AES event replay. Choose Note when multiple readers need the
+same typed document. In a local Rust measurement, opening 500 rows as
+Compact Note took 0.76 ms versus 5.77 ms to import AEON into the same tree.
+Compact reduced those repeated rows from 18,897 to 2,737 bytes, while
+1,000 varying integers stayed smaller as AEON.
+[Compare formats and reproduce the measurements](choosing-note.md).
+
+## Maintaining the standard
+
+Aeonite maintains the [Note 1.0 specifications](https://github.com/aeonite-org/aeonite-specs/tree/main/sources/note/v1)
+and [conformance test suite](https://github.com/aeonite-org/aeonite-cts/tree/main/cts/note/v1).
+Propose standard and CTS changes there. This repository maintains the SDKs,
+adapters and playgrounds. Local specification and conformance files preserve
+the frozen v1.0 release and support offline SDK testing. The original tag
+and manifest remain unchanged.
+
 ## Implementation packages
 
 [Note 1.0](specifications/1.0.md) defines the frozen `.note` file format.

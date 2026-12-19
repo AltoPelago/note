@@ -15,6 +15,35 @@ original profile for opened Note files. The payload size excludes the
 48-byte envelope and directory. Rewriting omits unknown optional sections.
 Source layout and comments are outside document equality.
 
+## Query a file with SANSA
+
+Open [the query playground](https://altopelago.github.io/note/sansa.html)
+from the converter. Download a Note file from the converter and choose
+**Open .note**, or use the built-in catalog. Click a path or run a SANSA
+address like `$.books[0].title`. Try changing the price in this query.
+
+```
+from $.books.*
+where .price > 20
+select .title
+```
+
+Each run decodes Performance or Compact bytes with Note WASM, then passes
+an ordered view to the bundled SANSA library. The sample is encoded as
+Compact before decoding. The root exposes body keys, objects expose
+members and lists, tuples and node children use zero-based positions.
+Numbers retain their spelling. Other literal forms can appear as text,
+including binary hex. The view omits headers, IDs and attributes. It
+does not dereference references, mutate files or implement composite
+projections. Container matches show the child count.
+
+The file limit is 64 KiB. A worker stops after ten seconds. The browser
+lists the first 256 paths. Paths and queries are limited to 1,024 UTF-16
+units each, with 524,288 units for combined paths and separately for
+result addresses and values. Narrow a query to stay within 512 candidates
+and 512 result rows. These are demo limits, independent of Note 1.0.
+See [when to use Note](../choosing-note.md).
+
 ## Run locally
 
 Use the [SDK build prerequisites](../implementations/typescript/README.md),
@@ -111,8 +140,8 @@ Running **Conformance** on main still rebuilds and publishes the site.
 
 Two jobs run independently so a playground failure leaves the release and
 package results available. The playground job shares the Pages queue and
-checks out main when it starts. It compares the site root, HTML, CSS, app
-and worker with the tracked files. It checks the generated JavaScript and
+checks out main when it starts. It compares the site root, both pages, styles, scripts
+and the converter worker with the tracked files. It checks the generated JavaScript and
 WASM responses and runs the full browser suite against the live site.
 Only the post-deployment job compares generated files byte for byte with
 the build artifact. If main has advanced ahead of Pages, check the current

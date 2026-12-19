@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SANSA · Note</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="sansa.css">
+<script type="module" src="sansa.js"></script>
+</head>
+<body>
+<header><nav>
+  <svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><path fill="#ed5934" d="M2 4h21l11 11v17H13L2 21z"/><path fill="#992f1f" d="M23 4v11h11z"/><path fill="white" d="M8 11h4l8 9v-4h4v10h-4l-8-9v9H8z"/></svg>
+  <strong>Note</strong><span class="slash">/</span><h1>SANSA</h1>
+  <a href="./">← Converter</a>
+</nav></header>
+<main>
+<div class="tools">
+  <button id="open">Open .note</button><input type="file" id="file" accept=".note" hidden>
+  <button id="demo">Load sample</button>
+  <span class="privacy">Local processing · 64 KiB file limit</span>
+</div>
+<div class="lab">
+  <section>
+    <div class="bar"><h2 id="name">catalog.note</h2><span id="info"></span></div>
+    <p>Choose a path to run it as an address.</p>
+    <div id="paths"></div>
+  </section>
+  <section>
+    <div class="bar"><h2><label for="query">SANSA</label></h2>
+      <select id="examples" aria-label="Sample queries">
+        <option value="" disabled selected>Try an example</option>
+        <option>Books over $20</option>
+        <option>All titles</option>
+        <option>First book</option>
+      </select>
+    </div>
+    <textarea id="query" spellcheck="false" autocapitalize="off" maxlength="1024" rows="5"></textarea>
+    <div class="bar"><button id="run">Run query</button><span>Ctrl / ⌘ + Enter</span></div>
+    <div class="results">
+      <div id="message" role="status"></div>
+      <table><thead><tr><th>Address</th><th>Type</th><th>Value</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+</div>
+<footer>
+  <p>Query the decoded document body with SANSA addresses or read-only queries. The header and attributes are omitted. References stay opaque.</p>
+  <p>Choose Note for repeated reads of a retained tree.
+  <a href="https://github.com/AltoPelago/note/blob/main/choosing-note.md">Compare AEON, NEON, Film and Note ↗</a>
+  <a href="https://github.com/AltoPelago/note/tree/main/playground">Usage and limits ↗</a></p>
+</footer>
+</main>
+</body>
+</html>
