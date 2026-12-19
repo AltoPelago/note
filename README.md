@@ -20,7 +20,8 @@ a complete file in hexadecimal and either an expected profile and record tree
 or an error category. Arrays start with a numeric tag followed by positional
 fields. Lists are arrays, absent fields are null, binary fields are lowercase
 hex and u64 fields are decimal strings. Error labels are local to the tests.
-The two empty-document vectors also pin deterministic writer bytes.
+The two empty-document vectors and `literal-129-writer` pin deterministic
+writer bytes. `literal-129-reader` exercises a different valid partition.
 
 ## Roadmap
 

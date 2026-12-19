@@ -75,7 +75,8 @@ including an initial U+FEFF. Binary fields MUST be nonempty.
 
 Tag zero is invalid. Tags 52 through 255 are reserved.
 
-Text and list lengths use shortest-form unsigned LEB128. Positional indexes use
+Text byte lengths, binary byte lengths and list element counts MUST use
+shortest-form unsigned LEB128. Positional indexes use
 fixed little-endian `u64`. Optional presence and booleans use one byte and only
 values zero and one are valid.
 
@@ -160,6 +161,12 @@ The performance writer emits the positional document directly after the
 document-section directory entry. It uses the shortest length encodings and
 the exact field order in section 2. No optional index or extension section is emitted
 by the base writer.
+
+Both base writers emit only the required document section. For every literal
+run, the compact writer MUST emit as many full 128-byte chunks as possible
+from the start, then one chunk for any nonempty remainder. This rule applies
+both before a match and at end of input. For example, 129 unmatched bytes
+use chunks of 128 and 1. Readers MUST also accept a 127 and 2 split.
 
 The compact writer prefixes the decoded positional length and uses the
 following deterministic greedy match selection:
