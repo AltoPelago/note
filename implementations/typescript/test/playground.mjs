@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { Note, init } from '@altopelago/note';
+import { checkReadme, checkSite, links, site } from '../../../playground/verify.mjs';
 import { chromium } from 'playwright-core';
 
+const live = process.argv.includes('--live');
+checkReadme(await readFile('../../README.md', 'utf8'));
 const fixture = ext => readFile('../../conformance/interop/example.' + ext);
 // Verify the whole Pages artifact, including files the browser never requests.
 const dist = '../../playground/dist';
@@ -29,6 +31,11 @@ const assets = new Map();
 for (const path of expected) {
   assets.set('/note/' + path, await readFile(dist + '/' + path));
 }
+if (live) {
+  const published = new Map(assets);
+  published.set('/note/', assets.get('/note/index.html'));
+  await checkSite(published);
+}
 const server = createServer((req, res) => {
   const url = req.url === '/note/' ? '/note/index.html' : req.url;
   const data = assets.get(url);
@@ -41,15 +48,15 @@ const server = createServer((req, res) => {
 const browser = await chromium.launch(process.env.CHROME_PATH
   ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
 try {
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const origin = 'http://127.0.0.1:' + server.address().port;
+  if (!live) await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = live ? new URL(site).origin : 'http://127.0.0.1:' + server.address().port;
   const page = await browser.newPage({ permissions: ['clipboard-read', 'clipboard-write'] });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('request', req => {
-    if (!req.url().startsWith(origin + '/') && !req.url().startsWith('blob:')) errors.push(req.url());
+    if (!req.url().startsWith(origin + '/note/') && !req.url().startsWith('blob:')) errors.push(req.url());
   });
-  page.setDefaultTimeout(6000);
+  page.setDefaultTimeout(live ? 20000 : 6000);
   const ready = () => page.waitForSelector('#save:enabled');
   const tab = key => page.click('[data-target="' + key + '"]');
   const open = (name, buffer) => page.setInputFiles('#file', { name, buffer, mimeType: 'application/octet-stream' });
@@ -59,23 +66,18 @@ try {
     assert.equal(file.suggestedFilename(), 'document.' + ext);
     return readFile(await file.path());
   }
-  await page.goto(origin + '/note/');
+  const response = await page.goto(origin + '/note/');
+  assert.equal(response.status(), 200);
+  assert.equal(page.url(), origin + '/note/');
   await ready();
   assert.equal(await page.textContent('#magic'), '4e 4f 54 45 0d 0a 1a 89');
   assert.equal(await page.textContent('#version'), '1.0');
-  const repo = 'https://github.com/AltoPelago/note';
-  for (const [name, href] of [
-    ['Specification', repo + '/blob/v1.0/specifications/note.md'],
-    ['Note 1.0 file standard', repo + '/releases/tag/v1.0'],
-    ['SDK 0.1.1 release', repo + '/releases/tag/sdk-v0.1.1'],
-    ['Rust core', 'https://crates.io/crates/altopelago-note-core/0.1.1'],
-    ['Rust adapters', 'https://crates.io/crates/altopelago-note-interop/0.1.1'],
-    ['TypeScript + WASM', 'https://www.npmjs.com/package/@altopelago/note/v/0.1.1'],
-    ['Python', 'https://pypi.org/project/altopelago-note/0.1.1/'],
-  ]) {
-    const link = page.getByRole('link', { name });
+  for (const [name, href] of links) {
+    const link = page.getByRole('link', { name: name + ' ↗', exact: true });
     assert.ok(await link.isVisible(), name);
     assert.equal(await link.getAttribute('href'), href);
+    assert.equal(await link.getAttribute('target'), '_blank');
+    assert.equal(await link.getAttribute('rel'), 'noopener');
   }
   const aeon = await fixture('aeon');
   const telex = await fixture('telex');
@@ -134,7 +136,9 @@ try {
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   }
   // The payload fits, but adding the Performance envelope exceeds 1 MiB.
-  await init();
+  // Use the tested artifact even on a clean verification runner with no SDK build.
+  const { Note, initialize } = await import('../../../playground/dist/sdk/sdk.js');
+  await initialize(async () => assets.get('/note/sdk/wasm/note_bg.wasm'));
   const text = 'a'.repeat(1048526);
   const large = Note.fromTree([1, null, [[4, 'x', null, null, [], [12, text]]]]);
   const smallFile = Buffer.from(large.encode('compact'));
@@ -155,6 +159,6 @@ try {
   assert.deepEqual(errors, []);
   console.log('Chromium', browser.version(), 'playground passed');
 } finally {
-  server.close();
+  if (!live) server.close();
   await browser.close();
 }

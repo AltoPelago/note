@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { archive, checkPackages, checkReadme, checkReleases, checkSite, site } from './verify.mjs';
+
+test('README destinations belong to the right labels', async () => {
+  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  checkReadme(readme);
+  const swapped = readme.replace(/crates\/(altopelago-note-)(core|interop)/g,
+    (_, prefix, name) => 'crates/' + prefix + (name === 'core' ? 'interop' : 'core'));
+  assert.throws(() => checkReadme(swapped), /incorrect README link/);
+});
+
+test('retry the entire snapshot if a CDN edge still serves an old asset', async () => {
+  const assets = new Map([['/note/', Buffer.from('html')], ['/note/worker.js', Buffer.from('js')]]);
+  const requests = [];
+  await checkSite(assets, async url => {
+    requests.push(url);
+    return requests.length === 2 ? Buffer.from('old') : assets.get(new URL(url).pathname);
+  }, 0);
+  assert.deepEqual(requests, [site, site + 'worker.js', site, site + 'worker.js']);
+  await assert.rejects(checkSite(assets, async () => Buffer.from('old'), 0), /differs from artifact/);
+});
+
+test('reject a different Latest release, moved tag or missing release links', async () => {
+  const release = { tag_name: 'v1.0', draft: false, prerelease: false, body: '' };
+  await assert.rejects(checkReleases(async () => ({ ...release, tag_name: 'sdk-v0.1.1' })), /v1.0/);
+  await assert.rejects(checkReleases(async () => release), /Unexpected revision/);
+  await assert.rejects(checkReleases(async () => ({
+    ...release, sha: '4532f800658d0f9ec3937cd789ca4ee740690cdf',
+  })), /release links/);
+});
+
+test('reject yanked releases, foreign archive hosts and corrupt downloads', async () => {
+  const yanked = { crate: 'altopelago-note-core', num: '0.1.1', yanked: true };
+  await assert.rejects(checkPackages(async () => JSON.stringify({ version: yanked })), assert.AssertionError);
+  const host = 'https://static.crates.io';
+  const get = async () => Buffer.from('abc');
+  const hash = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+  await archive(host + '/sample', host, 'sha256', hash, get);
+  await assert.rejects(archive(host + '.example/file', host, 'sha256', hash, get), assert.AssertionError);
+  await assert.rejects(archive(host + '/sample', host, 'sha256', '0'.repeat(64), get), /Checksum mismatch/);
+});
