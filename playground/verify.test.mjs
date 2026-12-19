@@ -19,6 +19,14 @@ test('README destinations belong to the right labels', async () => {
   assert.throws(() => checkReadme(swapped), /incorrect README link/);
 });
 
+test('rendered labels must match through the closing anchor', () => {
+  const label = content => anchors('<a href="' + site + '">' + content + '</a>');
+  assert.deepEqual(label('Rust core'), [[site, 'Rust core']]);
+  assert.deepEqual(label('<code>Rust core</code>'), [[site, 'Rust core']]);
+  assert.deepEqual(label('<code>Rust core</code> 0.1.0'), []);
+  assert.deepEqual(label('Rust core<strong> 0.1.0</strong>'), []);
+});
+
 test('retry the entire snapshot if a CDN edge still serves an old asset', async () => {
   const assets = new Map([['/note/', Buffer.from('html')], ['/note/worker.js', Buffer.from('js')]]);
   const requests = [];

@@ -49,8 +49,8 @@ export function checkReadme(markdown, html) {
 
 export function anchors(html) {
   assert.equal(typeof html, 'string');
-  return Array.from(html.matchAll(/<a href="([^"]+)"[^>]*>(?:<code>)?([^<]*)/g),
-    ([, href, text]) => [href, text]);
+  return Array.from(html.matchAll(/<a href="([^"]+)"[^>]*>(?:<code>([^<]*)<\/code>|([^<]*))<\/a>/g),
+    ([, href, code, text]) => [href, code ?? text]);
 }
 
 async function retry(operation, attempts, delay) {
