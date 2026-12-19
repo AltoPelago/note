@@ -36,8 +36,8 @@ writer bytes. `literal-129-reader` exercises a different valid partition.
 
 ## Implementation packages
 
-The 0.1.0 packages target the frozen Note 1.0 format. Registry publication
-is a separate step. See the [package checks and release order](packaging/README.md).
+The 0.1.0 packages target the frozen Note 1.0 format. See the
+[package checks and trusted publishing instructions](packaging/README.md).
 
 | Registry | Distribution | Import |
 | --- | --- | --- |
