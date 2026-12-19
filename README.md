@@ -1,6 +1,6 @@
-# Note 1.0
+# Note
 
-**Frozen file standard** · [Release definition](specifications/1.0.md) · [SHA-256 manifest](specifications/1.0.sha256)
+**[Note 1.0 file standard](https://github.com/AltoPelago/note/releases/tag/v1.0)** · [SDK 0.1.1 packages](#implementation-packages) · [Release definition](specifications/1.0.md) · [SHA-256 manifest](specifications/1.0.sha256)
 
 Note (`.note`) stores a retained binary AEON document. Both storage profiles
 preserve the same ordered records, including the header, types, attributes,
@@ -10,6 +10,25 @@ an AES stream. Source layout and comments are outside this contract.
 [Open the Note playground](https://altopelago.github.io/note/) to edit, inspect
 and convert files in your browser. Documents stay on your device.
 You can also [run it locally](playground/README.md#run-locally).
+
+## Implementation packages
+
+[Note 1.0](specifications/1.0.md) defines the frozen `.note` file format.
+The libraries follow a separate release cycle.
+[SDK 0.1.1](https://github.com/AltoPelago/note/releases/tag/sdk-v0.1.1)
+adds trusted publishing and package metadata checks. Public APIs and file bytes
+are unchanged from SDK 0.1.0. Existing files need no migration.
+
+| Library | Published package (0.1.1) | Import |
+| --- | --- | --- |
+| [Rust core](implementations/rust) | crates.io · [altopelago-note-core](https://crates.io/crates/altopelago-note-core/0.1.1) | `note_core` |
+| [Rust adapters](implementations/interop) | crates.io · [altopelago-note-interop](https://crates.io/crates/altopelago-note-interop/0.1.1) | `note_interop` |
+| [TypeScript + WebAssembly](implementations/typescript) | npm · [@altopelago/note](https://www.npmjs.com/package/@altopelago/note/v/0.1.1) | `@altopelago/note` |
+| [Python](implementations/python) | PyPI · [altopelago-note](https://pypi.org/project/altopelago-note/0.1.1/) | `altopelago.note` |
+
+See [package checks and trusted publishing](packaging/README.md) for release verification.
+
+## Conformance
 
 Start with the [wire specification](specifications/note.md), [document semantics](specifications/document.md)
 and [wire vectors](conformance/vectors.json). Run the tests from the
@@ -33,21 +52,6 @@ fields. Lists are arrays, absent fields are null, binary fields are lowercase
 hex and u64 fields are decimal strings. Error labels are local to the tests.
 The two empty-document vectors and `literal-129-writer` pin deterministic
 writer bytes. `literal-129-reader` exercises a different valid partition.
-
-## Implementation packages
-
-SDK 0.1.1 is a packaging release for the frozen Note 1.0 format.
-It prepares trusted publishing from GitHub Actions and adds checks on
-installed package metadata. Public APIs and file bytes are unchanged
-from 0.1.0. Existing files need no migration. See the
-[package checks and trusted publishing instructions](packaging/README.md).
-
-| Registry | Distribution | Import |
-| --- | --- | --- |
-| crates.io | [altopelago-note-core](implementations/rust) | `note_core` |
-| crates.io | [altopelago-note-interop](implementations/interop) | `note_interop` |
-| npm | [@altopelago/note](implementations/typescript) | `@altopelago/note` |
-| PyPI | [altopelago-note](implementations/python) | `altopelago.note` |
 
 ## Rust core
 

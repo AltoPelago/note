@@ -62,6 +62,21 @@ try {
   await page.goto(origin + '/note/');
   await ready();
   assert.equal(await page.textContent('#magic'), '4e 4f 54 45 0d 0a 1a 89');
+  assert.equal(await page.textContent('#version'), '1.0');
+  const repo = 'https://github.com/AltoPelago/note';
+  for (const [name, href] of [
+    ['Specification', repo + '/blob/v1.0/specifications/note.md'],
+    ['Note 1.0 file standard', repo + '/releases/tag/v1.0'],
+    ['SDK 0.1.1 release', repo + '/releases/tag/sdk-v0.1.1'],
+    ['Rust core', 'https://crates.io/crates/altopelago-note-core/0.1.1'],
+    ['Rust adapters', 'https://crates.io/crates/altopelago-note-interop/0.1.1'],
+    ['TypeScript + WASM', 'https://www.npmjs.com/package/@altopelago/note/v/0.1.1'],
+    ['Python', 'https://pypi.org/project/altopelago-note/0.1.1/'],
+  ]) {
+    const link = page.getByRole('link', { name });
+    assert.ok(await link.isVisible(), name);
+    assert.equal(await link.getAttribute('href'), href);
+  }
   const aeon = await fixture('aeon');
   const telex = await fixture('telex');
   const film = Buffer.from((await fixture('film.hex')).toString().trim(), 'hex');
