@@ -2,7 +2,8 @@
 
 This document defines the proposed wire syntax for a single `.note` file.
 Version 1.0 identifies the proposed bytes. Publication and compatibility
-commitments are pending. MUST and MUST NOT indicate requirements.
+commitments are pending. See the [compatibility review](compatibility.md)
+for conformance classes and version handling. MUST and MUST NOT indicate requirements.
 
 ## Document and interoperability
 
@@ -33,7 +34,9 @@ binding. See the [adapter profile](interoperability.md) and
 
 ## 1. Envelope
 
-All multibyte integers are little-endian.
+All fixed-width integers are unsigned and little-endian. Offsets are
+zero-based from the first signature byte. The directory immediately follows
+the 28-byte header. Section lengths and offsets count encoded bytes.
 
 | Offset | Width | Field | Value or rule |
 |---:|---:|---|---|
@@ -67,6 +70,13 @@ the payload boundary. Check arithmetic before indexing. Implementations
 MUST bound decoded size, record count and recursion before allocating or
 descending. Local resource refusal is distinct from malformed input.
 
+The only defined section ID is 1. Every other u16, including 0 and 65535,
+follows the unknown-section rules. Validate its directory entry and coverage,
+then skip optional contents as opaque bytes even in a compact file.
+A zero-length range is legal at a section boundary (including the start
+or end of the payload), never inside a nonempty section. It cannot satisfy
+the requirement for a document record.
+
 ## 2. Positional records
 
 Profile 1 stores the positional bytes directly. Each record begins with
@@ -74,17 +84,21 @@ one unsigned byte identifying its tag. Lengths MUST fit unsigned 64 bits.
 List lengths count elements. Text preserves all Unicode scalar values,
 including an initial U+FEFF. Binary fields MUST be nonempty.
 
-Tag zero is invalid. Tags 52 through 255 are reserved.
+Readers MUST reject tag zero and reserved tags 52 through 255.
+There is no record length that would allow an unknown tag to be skipped.
 
 Text byte lengths, binary byte lengths and list element counts MUST use
 shortest-form unsigned LEB128. Positional indexes use
 fixed little-endian `u64`. Optional presence and booleans use one byte and only
-values zero and one are valid.
+values zero and one are valid. Zero means absent or false, one means
+present or true. An absent field contributes no bytes after its presence
+byte. Each list in a nested list has its own count. UTF-8 MUST be well
+formed. Empty text and U+0000 are permitted. No terminator is stored.
 
 The schema notation below uses `t` for UTF-8 text prefixed by its byte length,
 `x` for an uninterpreted byte string prefixed by its byte length,
 `u` for fixed `u64`, `b` for a boolean byte, `n` for a recursively encoded
-node, `?x` for a presence byte followed by `x` when present, and `[x]` for a
+record, `?` before a type for optional presence, and brackets around a type for a
 length-prefixed ordered list. Fields are encoded in the listed order with no
 field identifiers or padding.
 
@@ -97,13 +111,25 @@ field identifiers or padding.
 | 5 | attribute entry | `t key, n value` |
 | 6 | attribute | `?t structural_id, ?t datatype, ?n value, [n] nested_attributes, [n] object_members` |
 | 7 | typed value | `?t structural_id, ?t datatype, [n] attributes, n value` |
-| 8–10 | number, infinity, NaN | `t raw` |
+| 8 | number | `t raw` |
+| 9 | infinity | `t raw` |
+| 10 | NaN | `t raw` |
 | 11 | null | `t mode, t value` |
 | 12 | ordinary string | `t value` |
-| 13–21 | toggle through time | `t raw` |
+| 13 | toggle | `t raw` |
+| 14 | boolean literal | `t raw` |
+| 15 | hexadecimal | `t raw` |
+| 16 | separator | `t raw` |
+| 17 | encoding | `t raw` |
+| 18 | radix | `t raw` |
+| 19 | date | `t raw` |
+| 20 | date-time | `t raw` |
+| 21 | time | `t raw` |
 | 22 | SANSA address value | `n address, t raw, t canonical` |
 | 23 | node | `t tag, ?t structural_id, [[n]] attribute_blocks, ?t datatype, [n] children` |
-| 24–26 | list, tuple, object | `[n] items` for list/tuple, `[n] bindings` for object |
+| 24 | list | `[n] items` |
+| 25 | tuple | `[n] items` |
+| 26 | object | `[n] bindings` |
 | 27 | reference | `t kind, [n] segments` |
 | 28 | key segment | `t raw` |
 | 29 | index segment | `u value` |
@@ -112,23 +138,33 @@ field identifiers or padding.
 | 32 | member selector | `t name, b quoted` |
 | 33 | position selector | `u index` |
 | 34 | position range | `?u start, ?u end` |
-| 35–36 | parent, attribute space | no fields |
+| 35 | parent | no fields |
+| 36 | attribute space | no fields |
 | 37 | local space | `t raw` |
-| 38–39 | direct expansion, descendant expansion | no fields |
-| 40–42 | name pattern and type filters | `t raw` |
+| 38 | direct expansion | no fields |
+| 39 | descendant expansion | no fields |
+| 40 | name pattern | `t raw` |
+| 41 | semantic type filter | `t raw` |
+| 42 | representation kind filter | `t raw` |
 | 43 | qualifier expression | `[n] terms` |
 | 44 | qualifier term | `t name, [n] parameters, [[n]] parameter_groups, [n] arguments` |
-| 45–46 | token, quoted | `t raw` |
+| 45 | token | `t raw` |
+| 46 | quoted | `t raw` |
 | 47 | attribute reference segment | `t raw` |
 | 48 | symbolic value | `t value` |
 | 49 | Base64 bytes | `x raw` |
 | 50 | inline bytes | `x raw` |
 | 51 | embedded bytes | `x raw` |
 
+Tag 14 stores literal text, distinct from the boolean byte used by tags
+31 and 32. The field labels describe the retained data. In particular
+the selector text for tags 37 and 40–42 is the local name, pattern,
+semantic type name or representation kind name respectively.
+
 Tag 47 is the structural representation of the attribute segments described
 in the document model. Its internal model kind may share the name `attribute` with Tag 6, but
 the distinct tag and one-field schema make the two record families
-unambiguous. Tags 12 and 30 both contain normalized logical UTF-8, but preserve
+unambiguous. Tags 12 and 30 both contain logical text in UTF-8 without Unicode normalization, but preserve
 AEON's ordinary-string versus trimtick literal-family boundary without storing
 source spelling or indentation.
 
@@ -144,8 +180,8 @@ AEON or AES projection is requested.
 
 A compact document section starts with the decoded positional byte length as a
 little-endian `u64`. Tokens `0x00` through `0x7f` encode 1 through 128 literal
-bytes. Tokens `0x80` through `0xff` encode matches of 3 through 130 bytes and
-are followed by a little-endian nonzero `u16` backward distance. Distance may
+bytes (token + 1). Tokens `0x80` through `0xff` encode matches of 3 through 130 bytes
+(length = (token & 0x7f) + 3) and are followed by a little-endian nonzero `u16` backward distance. Distance may
 not exceed the bytes already decoded; the maximum is 65,535. Match length three
 is legal, although the deterministic writer begins at four because shorter
 matches are not profitable. Overlapping matches are explicitly legal when the

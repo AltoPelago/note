@@ -5,7 +5,9 @@ altopelago-aes-telex 0.4.1. It leaves the Note wire format and dependency-free
 Rust core unchanged. In Rust, pass a string or Film byte slice and
 `note_core::Limits` to `note_interop::from_aeon`, `from_telex` or `from_film`.
 Pass a Document root record and limits to `to_aeon`, `to_telex` or `to_film`.
-The [SDK](../implementations/typescript/README.md) uses the same code.
+The [TypeScript](../implementations/typescript/README.md) and
+[Python](../implementations/python/README.md) bindings use the same code.
+The profile is separate from [file conformance](compatibility.md).
 
 ## Conversion rules
 
@@ -45,8 +47,10 @@ to 32,768 lexer tokens and a conservative work estimate of 8,388,608.
 Multiply token count by 32 plus the sum of the 48 largest candidate name
 lengths in UTF-8 bytes (identifiers and potential quoted keys or tags).
 This can reject otherwise valid wide documents even when the large names
-are unrelated. Further provider grammar and resource limits
-apply. Caller record, list, depth and payload budgets apply to Note validation.
+are unrelated. The source adapter counts qualifier term nesting from zero and
+rejects depths above 32. Provider position and range indices use the target
+word size, which is 32 bits on wasm32. File indices remain u64. Further
+provider grammar and resource limits apply. Caller record, list, depth and payload budgets apply to Note validation.
 File size applies when reading or writing a .note file. These are per-operation
 admission checks, not a total memory or execution time guarantee. Parsing,
 temporary projections and copies may precede rejection.

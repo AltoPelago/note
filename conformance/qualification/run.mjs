@@ -24,7 +24,7 @@ function checkInventory(items, accepted, refused, negative) {
   assert.equal(items.filter(negative).length, refused);
   assert.equal(items.length, accepted + refused);
 }
-checkInventory(vectors, 13, 36, v => 'error' in v);
+checkInventory(vectors, 17, 46, v => 'error' in v);
 checkInventory(documents, 11, 12, v => 'error' in v);
 checkInventory(adapters, 8, 4, v => 'aesError' in v);
 
@@ -113,7 +113,7 @@ async function check(runtime, driver, batch) {
 await withRuntimes(async runtimes => {
   const names = Object.keys(runtimes);
   assert.deepEqual(names, ['rust', 'python', 'node', 'chromium']);
-  assert.equal(cases.length, 155);
+  assert.equal(cases.length, 183);
   const exchange = [];
   const rows = [];
   for (const [writer, driver] of Object.entries(runtimes)) {

@@ -63,7 +63,9 @@ From `implementations/interop` run `cargo test --locked` and
 
 The [pre-freeze suite](conformance/qualification) exchanges both file profiles
 and AEON, Telex and Film outputs across Rust, Python, Node and Chromium.
-The standard remains a working draft.
+The [1.0 compatibility review](specifications/compatibility.md) records what
+readers must accept, what survives a rewrite and what remains outside the
+file contract. The standard remains a working draft.
 
 The wire draft adapts the MIT-licensed BAEON v0.1 positional format and
 compact algorithm. Note has a distinct signature and version. A BAEON file

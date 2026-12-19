@@ -47,6 +47,9 @@ attribute are separate, as are header and body. Node tags are metadata,
 not implicit children. Repeated node tags in child lists are allowed.
 Structural IDs and datatype descriptors remain exact optional text on
 their respective records. No metadata is inherited through a wrapper.
+A present empty key is text and participates in the same uniqueness check.
+These are structural rules. No nonempty list requirement is implied, even
+for reference segments or qualifier terms.
 
 ## Values and addresses
 
@@ -55,8 +58,8 @@ their respective records. No metadata is inherited through a wrapper.
   store logical strings with different tags. Null mode is exactly
   `reserved` or `reason` and its value remains text.
 - Binary 49, 50 and 51 require a direct owner (4, 6 or 7) with the exact
-  datatype `base64`, `inline` or `embed`, respectively. An immediate value
-  under `base64` MUST be 49. Unconverted encodings use 17. For example,
+  datatype `base64`, `inline` or `embed`, respectively. When an immediate value
+  is present under `base64` it MUST be 49. Tag 6 still permits absence. Unconverted encodings use 17. For example,
   `inline["base58"]` cannot own 50. For a binary list element use wrapper 7.
   This structural rule checks ownership. The source adapter selects decoded
   versus textual form according to section 2.

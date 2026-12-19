@@ -29,9 +29,9 @@ and case, including the writer and format for an exchange.
 
 ## Evidence required for a pass
 
-Each runtime handles 155 requests before exchange.
+Each runtime handles 183 requests before exchange.
 
-- Read all 49 wire vectors as syntax and again as documents. Preserve the
+- Read all 63 wire vectors as syntax and again as documents. Preserve the
   profile and tree and check both canonical encodings for accepted documents.
   Physical reordering and alternative compact encodings can normalize.
   The unsigned vector passes syntax and fails document validation.
