@@ -41,6 +41,7 @@ print(loaded.to_aeon())
   `Note.from_aeon` and `Note.from_telex`. Outputs have the corresponding
   Python types. Conversion preserves retained content, excluding comments
   and layout. Unsupported or lossy projections raise an error.
+- Construct documents with the static factories. Calling `Note()` directly raises `TypeError`.
 - Documents own immutable Rust data and are released automatically.
   Equality compares retained content, ignoring the storage profile.
   `encode()` preserves the profile by default. New documents default to

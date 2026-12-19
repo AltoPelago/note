@@ -94,6 +94,8 @@ class Conformance(unittest.TestCase):
         self.rejects("lossy", Note.from_aeon("x=1.00").to_film)
 
     def test_ownership(self):
+        with self.assertRaises(TypeError):
+            Note()
         tree = document([12, "🌊"])
         doc = Note.from_tree(tree)
         tree[2].clear()

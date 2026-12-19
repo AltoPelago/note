@@ -1,4 +1,4 @@
-from typing import Any, Literal, final
+from typing import Any, Literal, Never, Self, final
 
 type _Profile = Literal["performance", "compact"]
 
@@ -31,6 +31,7 @@ def decode_wire(data: bytes, *, limits: Limits | None = None) -> tuple[_Profile,
 
 @final
 class Note:
+    def __new__(cls, _unavailable: Never, /) -> Self: ...
     @staticmethod
     def decode(data: bytes, *, limits: Limits | None = None) -> Note: ...
     @staticmethod

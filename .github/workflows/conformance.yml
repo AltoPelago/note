@@ -62,6 +62,11 @@ jobs:
       - run: python -m pip install --no-index target/wheels/*.whl
       - run: python -m unittest discover -s tests -v
       - run: python examples/roundtrip.py
+      - name: Check installed Python type hints
+        if: matrix.python == '3.14'
+        run: |
+          python -m pip install mypy==2.5.0
+          python -m mypy --strict tests/typing_contract.py
   sdk:
     runs-on: ubuntu-latest
     defaults:
