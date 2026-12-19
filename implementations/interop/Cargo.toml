@@ -1,6 +1,6 @@
 [package]
 name = "altopelago-note-interop"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 description = "AEON, Telex and Film adapters for Note 1.0 documents"
@@ -14,7 +14,7 @@ include = ["src/**", "examples/interchange.rs", "LICENSE", "README.md", "Cargo.t
 name = "note_interop"
 
 [dependencies]
-note-core = { package = "altopelago-note-core", version = "=0.1.0", path = "../rust" }
+note-core = { package = "altopelago-note-core", version = "=0.1.1", path = "../rust" }
 aeon-core = { package = "altopelago-aeon-core", version = "=0.19.0" }
 aes-telex = { package = "altopelago-aes-telex", version = "=0.4.1" }
 base64 = "0.22.1"

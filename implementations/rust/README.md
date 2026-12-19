@@ -7,8 +7,12 @@ The crate API is versioned independently of the standard.
 
 ```toml
 [dependencies]
-altopelago-note-core = "0.1.0"
+altopelago-note-core = "0.1.1"
 ```
+
+Use `cargo tree -i altopelago-note-core` in the consuming project to
+check the resolved version. When using the interop crate, upgrade both
+dependencies together because interop pins its core version exactly.
 
 Import `note_core` in Rust. Add `altopelago-note-interop` for AEON, Telex
 and Film. The core itself requires no adapter or source compiler.

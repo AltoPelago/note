@@ -8,9 +8,11 @@ dependencies, WebAssembly or JavaScript are required.
 ## Install
 
 ```sh
-python -m pip install altopelago-note==0.1.0
+python -m pip install altopelago-note==0.1.1
 ```
 
+Check the installed release with
+`python -c "from importlib.metadata import version; print(version('altopelago-note'))"`.
 A compatible wheel needs no compiler. Building from the source distribution
 requires stable Rust and a native build toolchain.
 
@@ -23,7 +25,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install maturin==1.16.0
 maturin build --release --locked
-python -m pip install target/wheels/*.whl
+python -m pip install target/wheels/altopelago_note-0.1.1-*.whl
 python -m unittest discover -s tests -v
 python examples/roundtrip.py
 ```

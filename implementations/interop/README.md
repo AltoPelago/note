@@ -6,9 +6,13 @@ dependencies for this release are
 
 ```toml
 [dependencies]
-altopelago-note-core = "0.1.0"
-altopelago-note-interop = "0.1.0"
+altopelago-note-core = "0.1.1"
+altopelago-note-interop = "0.1.1"
 ```
+
+Interop pins its core dependency to the exact matching release. Update
+both crates together and check the resolved pair with
+`cargo tree -p altopelago-note-interop`.
 
 ```rust
 use note_core::{Limits, Profile, encode};
