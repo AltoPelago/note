@@ -19,17 +19,17 @@ def check(source, output):
         root = Path(tmp)
         with tarfile.open(source) as archive:
             archive.extractall(root, filter="data")
-        project = root / "altopelago_note-0.1.0"
+        project = root / "altopelago_note-0.1.1"
         run("maturin", "build", "--release", "--locked", "--compatibility", "pypi",
             "--interpreter", sys.executable, "--out", root, cwd=project)
-        wheel, = root.glob("altopelago_note-0.1.0-cp312-abi3-*.whl")
+        wheel, = root.glob("altopelago_note-0.1.1-cp312-abi3-*.whl")
         with ZipFile(wheel) as package:
             for name in ("__init__.py", "_native.pyi", "py.typed"):
                 if package.read("altopelago/note/" + name) != (
                     project / "python" / "altopelago" / "note" / name
                 ).read_bytes():
                     raise ValueError(f"Wheel changed {name}")
-            if package.read("altopelago_note-0.1.0.dist-info/licenses/LICENSE") != (
+            if package.read("altopelago_note-0.1.1.dist-info/licenses/LICENSE") != (
                 project / "LICENSE"
             ).read_bytes():
                 raise ValueError("Incorrect license")
@@ -37,6 +37,9 @@ def check(source, output):
         run(sys.executable, "-m", "venv", root / "env", cwd=root)
         python = root / "env" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
         run(python, "-I", "-m", "pip", "install", "--no-index", "--no-deps", wheel, cwd=root)
+        run(python, "-I", "-c",
+            "from importlib.metadata import version; "
+            "assert version('altopelago-note') == '0.1.1'", cwd=root)
         run(python, "-I", "-m", "unittest", "discover", "-s", tests / "tests", "-v", cwd=root)
         run(python, "-I", tests / "examples" / "roundtrip.py", cwd=root)
         output.mkdir(exist_ok=True)

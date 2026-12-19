@@ -24,11 +24,11 @@ dependencies = [
 
 [[package]]
 name = "altopelago-note-core"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "altopelago-note-interop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "altopelago-aeon-core",
  "altopelago-aes-telex",
@@ -156,7 +156,7 @@ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
 name = "note-wasm"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "altopelago-note-core",
  "altopelago-note-interop",

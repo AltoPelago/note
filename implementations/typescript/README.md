@@ -6,8 +6,12 @@ core. Generated bindings are private. The package includes the compiled
 WebAssembly module and TypeScript declarations.
 
 ```sh
-npm install @altopelago/note@0.1.0
+npm install @altopelago/note@0.1.1
 ```
+
+Run `npm ls @altopelago/note` in the consuming project to check the
+installed version. When upgrading a browser deployment, replace the
+JavaScript and WASM assets together from the same tarball.
 
 Consumers need no Rust toolchain. Use Node 24 for repository tests and examples.
 

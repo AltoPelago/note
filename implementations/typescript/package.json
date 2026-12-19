@@ -1,6 +1,6 @@
 {
   "name": "@altopelago/note",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Note 1.0 file codec and AEON, Telex and Film adapters for Node and browsers, powered by Rust and WebAssembly",
   "repository": {
     "type": "git",

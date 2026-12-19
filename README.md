@@ -36,7 +36,10 @@ writer bytes. `literal-129-reader` exercises a different valid partition.
 
 ## Implementation packages
 
-The 0.1.0 packages target the frozen Note 1.0 format. See the
+SDK 0.1.1 is a packaging release for the frozen Note 1.0 format.
+It prepares trusted publishing from GitHub Actions and adds checks on
+installed package metadata. Public APIs and file bytes are unchanged
+from 0.1.0. Existing files need no migration. See the
 [package checks and trusted publishing instructions](packaging/README.md).
 
 | Registry | Distribution | Import |

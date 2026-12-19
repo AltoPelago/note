@@ -1,7 +1,7 @@
 # Prepare Note packages
 
 The file standard is [Note 1.0](https://github.com/AltoPelago/note/tree/v1.0).
-The initial library versions are 0.1.0. The standard tag predates these
+The SDK version is 0.1.1. The standard tag predates these
 packaging changes. Select a reviewed package commit on main and record its
 full SHA. Require successful **Conformance** and **Package checks** runs
 on that SHA. A PR run may use a synthetic merge. Use the main run for
@@ -62,7 +62,7 @@ OIDC access. Only the selected publishing job requests an identity token.
    blindly rerun a partial PyPI upload. Reconcile already published files
    against the hashes before planning recovery. Skip successful targets.
 
-The examples below describe local checks for 0.1.0. Use current filenames
+The examples below describe local checks for 0.1.1. Use current filenames
 when preparing another version.
 
 ## crates.io
@@ -103,7 +103,7 @@ them in Node and serves the installed assets in Chromium.
 
 CI retains the tested tarball in the **npm** artifact. Extract that
 artifact, inspect its file list and run
-`npm pack --offline --ignore-scripts --dry-run ./altopelago-note-0.1.0.tgz`.
+`npm pack --offline --ignore-scripts --dry-run ./altopelago-note-0.1.1.tgz`.
 Use this same tarball for the approved upload. The browser entry requires
 the sibling WASM asset. The raw Rust bridge is internal.
 
@@ -116,7 +116,7 @@ virtual environment, run
 python -m pip install maturin==1.16.0 twine==6.2.0
 (cd implementations/python && maturin sdist -o target/sdist)
 python -m twine check --strict implementations/python/target/sdist/*.tar.gz
-python packaging/wheel.py implementations/python/target/sdist/altopelago_note-0.1.0.tar.gz implementations/python/target/wheels-checked
+python packaging/wheel.py implementations/python/target/sdist/altopelago_note-0.1.1.tar.gz implementations/python/target/wheels-checked
 ```
 
 Use an empty output directory. CI builds one **sdist** and uses that
