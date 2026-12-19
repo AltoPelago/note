@@ -106,3 +106,23 @@ fn multibyte_lengths_and_long_runs() {
         assert_eq!(decode(&bytes, Limits::default()).unwrap().root, root);
     }
 }
+
+#[test]
+fn document_equality_ignores_storage_but_preserves_content() {
+    let limits = Limits::default();
+    let roundtrip =
+        |root: &Record, profile| decode(&encode(root, profile, limits).unwrap(), limits).unwrap();
+    let root = nested(0);
+    let a = roundtrip(&root, Performance);
+    let b = roundtrip(&root, Compact);
+    assert_ne!(a.profile, b.profile);
+    assert_eq!(a, b);
+    assert_ne!(a, roundtrip(&nested(1), Performance));
+    assert_ne!(
+        b,
+        roundtrip(
+            &document(Record::new(Tag::Trimtick, vec!["🌊".into()])),
+            Compact
+        )
+    );
+}

@@ -14,11 +14,19 @@ pub enum Profile {
     Compact = 2,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Equality compares the retained tree. Compare `profile` separately for storage identity.
+#[derive(Debug, Clone)]
 pub struct Document {
     pub profile: Profile,
     pub root: Record,
 }
+
+impl PartialEq for Document {
+    fn eq(&self, other: &Self) -> bool {
+        self.root == other.root
+    }
+}
+impl Eq for Document {}
 
 /// Per-operation budgets. Depth counts record edges, with the root at zero.
 /// The codec caps depth at 64 even when callers supply a higher limit.
