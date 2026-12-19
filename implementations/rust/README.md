@@ -1,11 +1,19 @@
-# note-core
+# altopelago-note-core
 
-Standalone Rust implementation of the [Note wire](../../specifications/note.md)
-and [document](../../specifications/document.md) specifications. The crate has no
+Standalone Rust implementation of the [Note wire](https://github.com/AltoPelago/note/blob/v1.0/specifications/note.md)
+and [document](https://github.com/AltoPelago/note/blob/v1.0/specifications/document.md) specifications. The crate has no
 runtime dependencies. Tests use serde_json to consume the repository fixtures.
-The crate is unpublished and its API is versioned independently.
+The crate API is versioned independently of the standard.
 
-Run these commands from this directory with a current stable Rust toolchain.
+```toml
+[dependencies]
+altopelago-note-core = "0.1.0"
+```
+
+Import `note_core` in Rust. Add `altopelago-note-interop` for AEON, Telex
+and Film. The core itself requires no adapter or source compiler.
+
+Run these commands from `implementations/rust` in the repository with a current stable Rust toolchain.
 
 ```sh
 cargo fmt --check
@@ -14,7 +22,7 @@ cargo test --locked
 cargo run --locked --example roundtrip
 ```
 
-The [example](examples/roundtrip.rs) constructs an ordered binding, encodes it
+The [example](https://github.com/AltoPelago/note/blob/v1.0/implementations/rust/examples/roundtrip.rs) constructs an ordered binding, encodes it
 in both profiles and checks the recovered document. Use `decode` for normal
 reads. `decode_wire` checks positional syntax only and can yield trees that
 `encode` rejects. Use `encode` to validate and write a complete document.

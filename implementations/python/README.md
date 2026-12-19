@@ -5,6 +5,15 @@ through PyO3. Import `altopelago.note`. This source package targets
 standard CPython 3.12–3.14 with the stable ABI. No runtime Python
 dependencies, WebAssembly or JavaScript are required.
 
+## Install
+
+```sh
+python -m pip install altopelago-note==0.1.0
+```
+
+A compatible wheel needs no compiler. Building from the source distribution
+requires stable Rust and a native build toolchain.
+
 ## Build from the repository
 
 Use stable Rust and a virtual environment. From `implementations/python` run
@@ -66,4 +75,4 @@ Use nonnegative native-size integers. Limits apply per operation and stay
 on the document for subsequent writes. File size is checked on Note file
 reads and writes. Interchange also applies the adapter's 1 MiB cap and
 provider limits. These checks do not bound total memory, temporary copies
-or exported Python lists. See the [interchange profile](https://github.com/AltoPelago/note/blob/main/specifications/interoperability.md).
+or exported Python lists. See the [interchange profile](https://github.com/AltoPelago/note/blob/v1.0/specifications/interoperability.md).

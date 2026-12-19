@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 
 const browser = await chromium.launch(process.env.CHROME_PATH
@@ -13,7 +14,7 @@ try {
     if (!files.includes(path)) return route.abort();
     return route.fulfill({
       contentType: path.endsWith('wasm') ? 'application/wasm' : 'text/javascript',
-      body: readFileSync('dist/' + path),
+      body: readFileSync(join(process.argv[2] ?? 'dist', path)),
     });
   });
   await page.goto('https://note.test/');

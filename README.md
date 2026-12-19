@@ -34,6 +34,18 @@ hex and u64 fields are decimal strings. Error labels are local to the tests.
 The two empty-document vectors and `literal-129-writer` pin deterministic
 writer bytes. `literal-129-reader` exercises a different valid partition.
 
+## Implementation packages
+
+The 0.1.0 packages target the frozen Note 1.0 format. Registry publication
+is a separate step. See the [package checks and release order](packaging/README.md).
+
+| Registry | Distribution | Import |
+| --- | --- | --- |
+| crates.io | [altopelago-note-core](implementations/rust) | `note_core` |
+| crates.io | [altopelago-note-interop](implementations/interop) | `note_interop` |
+| npm | [@altopelago/note](implementations/typescript) | `@altopelago/note` |
+| PyPI | [altopelago-note](implementations/python) | `altopelago.note` |
+
 ## Rust core
 
 [The Rust crate](implementations/rust/README.md) reads and writes Note files
