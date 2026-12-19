@@ -8,6 +8,16 @@ REPO = "AltoPelago/note"
 PYTHON = ("sdist", "wheel-ubuntu-22.04", "wheel-macos-15", "wheel-windows-2022")
 
 
+def manifest(target):
+    if target == "core":
+        return "implementations/rust/Cargo.toml"
+    if target == "interop":
+        return "implementations/interop/Cargo.toml"
+    if target in ("check", "npm", "pypi"):
+        return ""
+    raise ValueError("Unknown release target")
+
+
 def api(path):
     return json.loads(subprocess.check_output(["gh", "api", f"repos/{REPO}/{path}"]))
 
@@ -41,7 +51,9 @@ def resolve(sha, expected, get=api):
 
 
 if __name__ == "__main__":
+    crate = manifest(os.environ["TARGET"])
     result = resolve(os.environ["GITHUB_SHA"], os.environ["EXPECTED_SHA"])
+    result["manifest"] = crate
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
         for key, value in result.items():
             print(f"{key}={value}", file=output)

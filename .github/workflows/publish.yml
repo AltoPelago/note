@@ -28,6 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
+      manifest: ${{ steps.select.outputs.manifest }}
       run: ${{ steps.select.outputs.run }}
       npm: ${{ steps.select.outputs.npm }}
       python: ${{ steps.select.outputs.python }}
@@ -37,17 +38,16 @@ jobs:
           persist-credentials: false
       - id: select
         env:
+          TARGET: ${{ inputs.target }}
           GH_TOKEN: ${{ github.token }}
           EXPECTED_SHA: ${{ inputs.sha }}
         run: python3 packaging/release.py
-      - if: inputs.target == 'core' || inputs.target == 'interop'
+      - if: steps.select.outputs.manifest != ''
         env:
-          TARGET: ${{ inputs.target }}
+          MANIFEST: ${{ steps.select.outputs.manifest }}
         run: |
           rustup update stable --no-self-update
-          manifest=implementations/rust/Cargo.toml
-          if [[ "$TARGET" == interop ]]; then manifest=implementations/interop/Cargo.toml; fi
-          cargo +stable publish --dry-run --locked --manifest-path "$manifest"
+          cargo +stable publish --dry-run --locked --manifest-path "$MANIFEST"
 
   inspect:
     needs: qualify
@@ -80,8 +80,8 @@ jobs:
           npm pack --offline --ignore-scripts --dry-run ./dist/*.tgz
 
   crates:
-    if: inputs.target == 'core' || inputs.target == 'interop'
-    needs: inspect
+    if: needs.qualify.outputs.manifest != ''
+    needs: [qualify, inspect]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: crates-io
@@ -97,12 +97,10 @@ jobs:
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
       - env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-          TARGET: ${{ inputs.target }}
+          MANIFEST: ${{ needs.qualify.outputs.manifest }}
         run: |
-          manifest=implementations/rust/Cargo.toml
-          if [[ "$TARGET" == interop ]]; then manifest=implementations/interop/Cargo.toml; fi
           # The unprivileged dry run verified the crate. Do not build with OIDC access.
-          cargo +stable publish --locked --no-verify --manifest-path "$manifest"
+          cargo +stable publish --locked --no-verify --manifest-path "$MANIFEST"
 
   npm:
     if: inputs.target == 'npm'

@@ -1,6 +1,6 @@
 import unittest
 
-from release import PYTHON, resolve
+from release import PYTHON, manifest, resolve
 
 
 class Release(unittest.TestCase):
@@ -20,6 +20,15 @@ class Release(unittest.TestCase):
             return {"artifacts": self.items}
         self.assertIn(f"branch=main&event=push&head_sha={self.sha}&", path)
         return {"workflow_runs": [r for r in self.runs if r["path"].split("/")[-1] in path]}
+
+    def test_targets(self):
+        self.assertEqual(manifest("core"), "implementations/rust/Cargo.toml")
+        self.assertEqual(manifest("interop"), "implementations/interop/Cargo.toml")
+        for target in ("check", "npm", "pypi"):
+            self.assertEqual(manifest(target), "")
+        for target in ("INTEROP", "", "rust", "core "):
+            with self.assertRaises(ValueError):
+                manifest(target)
 
     def test_selection(self):
         self.items.reverse()
