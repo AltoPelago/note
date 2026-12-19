@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
@@ -90,6 +91,34 @@ export async function checkSite(assets, get = bytes, delay = 15000) {
     }
   }, 9, delay);
   console.log('Matched all', assets.size, 'Pages files');
+}
+
+const sourceFiles = ['index.html', 'app.js', 'worker.js', 'style.css'];
+const sdkFiles = ['sdk/browser.js', 'sdk/sdk.js', 'sdk/wasm/note.js', 'sdk/wasm/note_bg.wasm'];
+export const siteFiles = [...sourceFiles, ...sdkFiles];
+
+// Standalone checks have no build artifact. Compare tracked files with the
+// checkout and check the generated modules before exercising them in Chrome.
+export async function checkStandalone(get = bytes, delay = 15000) {
+  const source = new Map();
+  for (const file of sourceFiles) {
+    source.set('/note/' + file, await readFile(new URL(file, import.meta.url)));
+  }
+  source.set('/note/', source.get('/note/index.html'));
+  await checkSite(source, get, delay);
+  for (const file of sdkFiles) {
+    const url = site + file;
+    await retry(async () => {
+      const body = await get(url);
+      if (file.endsWith('.wasm')) {
+        assert.ok(body.subarray(0, 8).equals(Buffer.from('0061736d01000000', 'hex')), 'Invalid WASM: ' + url);
+      } else {
+        const text = body.toString('utf8').trimStart();
+        assert.ok(text && !text.startsWith('<'), 'Missing JavaScript module: ' + url);
+      }
+    }, 3, delay);
+  }
+  console.log('Checked all four generated SDK responses');
 }
 
 const releases = [

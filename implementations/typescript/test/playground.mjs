@@ -1,42 +1,52 @@
 import assert from 'node:assert/strict';
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { checkReadme, checkSite, links, site } from '../../../playground/checks.mjs';
+import { encode } from '../../../conformance/writer.mjs';
+import { checkReadme, checkSite, checkStandalone, links, site, siteFiles } from '../../../playground/checks.mjs';
 import { chromium } from 'playwright-core';
 
-const live = process.argv.includes('--live');
+const args = process.argv.slice(2);
+assert.ok(args.length === 0 || (args.length === 1 && ['--live', '--standalone'].includes(args[0])),
+  'Expected no arguments, --live or --standalone');
+const live = args.length === 1;
 checkReadme(await readFile('../../README.md', 'utf8'));
 const fixture = ext => readFile('../../conformance/interop/example.' + ext);
-// Verify the whole Pages artifact, including files the browser never requests.
-const dist = '../../playground/dist';
-const expected = ['index.html', 'app.js', 'worker.js', 'style.css', 'sdk/browser.js',
-  'sdk/sdk.js', 'sdk/wasm/note.js', 'sdk/wasm/note_bg.wasm'];
-const files = [];
-assert.ok((await lstat(dist)).isDirectory());
-async function inventory(prefix = '') {
-  for (const entry of await readdir(dist + '/' + prefix, { withFileTypes: true })) {
-    const path = prefix + entry.name;
-    if (entry.isDirectory()) {
-      assert.ok(expected.some(file => file.startsWith(path + '/')), 'Unexpected directory: ' + path);
-      await inventory(path + '/');
-    } else {
-      assert.ok(entry.isFile(), 'Unexpected playground entry: ' + path);
-      files.push(path);
+async function artifact() {
+  // Verify the whole Pages artifact, including files the browser never requests.
+  const dist = '../../playground/dist';
+  const files = [];
+  assert.ok((await lstat(dist)).isDirectory());
+  async function inventory(prefix = '') {
+    for (const entry of await readdir(dist + '/' + prefix, { withFileTypes: true })) {
+      const path = prefix + entry.name;
+      if (entry.isDirectory()) {
+        assert.ok(siteFiles.some(file => file.startsWith(path + '/')), 'Unexpected directory: ' + path);
+        await inventory(path + '/');
+      } else {
+        assert.ok(entry.isFile(), 'Unexpected playground entry: ' + path);
+        files.push(path);
+      }
     }
   }
+  await inventory();
+  assert.deepEqual(files.sort(), siteFiles.toSorted());
+  const assets = new Map();
+  for (const path of siteFiles) {
+    assets.set('/note/' + path, await readFile(dist + '/' + path));
+  }
+  return assets;
 }
-await inventory();
-assert.deepEqual(files.sort(), expected.sort());
-const assets = new Map();
-for (const path of expected) {
-  assets.set('/note/' + path, await readFile(dist + '/' + path));
-}
-if (live) {
+
+const standalone = args[0] === '--standalone';
+const assets = standalone ? null : await artifact();
+if (standalone) {
+  await checkStandalone();
+} else if (live) {
   const published = new Map(assets);
   published.set('/note/', assets.get('/note/index.html'));
   await checkSite(published);
 }
-const server = createServer((req, res) => {
+const server = live ? null : createServer((req, res) => {
   const url = req.url === '/note/' ? '/note/index.html' : req.url;
   const data = assets.get(url);
   if (!data) return res.writeHead(404).end();
@@ -136,13 +146,9 @@ try {
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   }
   // The payload fits, but adding the Performance envelope exceeds 1 MiB.
-  // Use the tested artifact even on a clean verification runner with no SDK build.
-  const { Note, initialize } = await import('../../../playground/dist/sdk/sdk.js');
-  await initialize(async () => assets.get('/note/sdk/wasm/note_bg.wasm'));
+  // Use the independent conformance writer even without a local SDK build.
   const text = 'a'.repeat(1048526);
-  const large = Note.fromTree([1, null, [[4, 'x', null, null, [], [12, text]]]]);
-  const smallFile = Buffer.from(large.encode('compact'));
-  large.dispose();
+  const smallFile = encode([1, null, [[4, 'x', null, null, [], [12, text]]]], 2);
   await tab('note');
   await page.click('[data-profile=compact]');
   await open('large.note', smallFile);

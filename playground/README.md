@@ -101,3 +101,30 @@ npm --prefix implementations/typescript run test:playground -- --live
 When announcing a new release, update the published version, commit and
 evidence links in [checks.mjs](checks.mjs) alongside the README and playground.
 Keep the published pins unchanged while preparing unreleased SDK builds.
+
+### Scheduled and manual verification
+
+[Verify live Note](https://github.com/AltoPelago/note/actions/workflows/verify-live.yml)
+runs daily at 04:17 UTC. To check on demand, select **Run workflow** on
+**main**. This workflow has read-only permissions and never deploys.
+Running **Conformance** on main still rebuilds and publishes the site.
+
+Two jobs run independently so a playground failure leaves the release and
+package results available. The playground job shares the Pages queue and
+checks out main when it starts. It compares the site root, HTML, CSS, app
+and worker with the tracked files. It checks the generated JavaScript and
+WASM responses and runs the full browser suite against the live site.
+Only the post-deployment job compares generated files byte for byte with
+the build artifact. If main has advanced ahead of Pages, check the current
+deployment and repeat verification once it finishes.
+
+The releases job runs the same README, release and registry checks against
+the triggering main revision. To run both checks locally from the repository
+root with Node 24, Chrome and an authenticated GitHub CLI, use a current
+checkout of main. No Pages artifact or Rust build is required.
+
+```sh
+npm --prefix implementations/typescript ci --ignore-scripts
+npm --prefix implementations/typescript run test:playground -- --standalone
+node playground/verify.mjs
+```
