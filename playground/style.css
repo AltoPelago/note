@@ -67,6 +67,10 @@ dt { color:var(--muted); font-size:12px; margin-bottom:7px }
 dd { margin:0; font:14px var(--mono); min-height:17px }
 #magic { color:var(--accent) }
 footer { color:var(--muted); font-size:12px; padding:20px 0 30px }
+footer div { display:flex; flex-wrap:wrap; gap:8px 20px; margin-top:12px; font-size:13px }
+.releases { border-top:1px solid var(--line); padding-top:16px }
+.releases a { font-size:14px; font-weight:650 }
+footer a { margin:0; text-decoration:underline; text-underline-offset:3px }
 @media(max-width:900px) {
   .workspace { grid-template-columns:100% }
   dl { grid-template-columns:repeat(2,1fr) }
