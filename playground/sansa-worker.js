@@ -1,5 +1,6 @@
 import { init, Note } from './sdk/browser.js';
-import { evaluateQuery, resolveAddress } from '@altopelago/sansa';
+import { evaluateQuery, parseQuery, resolveAddress } from '@altopelago/sansa';
+import { getQueryValueMetadata } from '@altopelago/sansa/query-metadata';
 
 const limits = { fileBytes: 1 << 20, payloadBytes: 1 << 20, records: 8192, listItems: 16384 };
 const resolve = { maxBindings: 512 };
@@ -55,7 +56,8 @@ function namespace(tree) {
 function search(root, query) {
   if (!query || query.length > 1024) throw Error('Enter an address or query of 1–1,024 characters.');
   const host = { root };
-  const result = /^from\b/i.test(query)
+  // Let SANSA recognize leading comments. Keep query diagnostics for incomplete FROM clauses.
+  const result = /^from\b/i.test(query) || parseQuery(query).ok
     ? evaluateQuery(query, host, { resolve, budget })
     : resolveAddress(query, host, resolve);
   if (!result.ok) throw Error(result.errors?.[0]?.message ?? result.error?.message ?? 'Invalid SANSA expression.');
@@ -73,7 +75,10 @@ function search(root, query) {
   if (result.bindings) result.bindings.forEach(display);
   else for (const { candidateAddress, value } of result.results) {
     if (value.type === 'bindingSet') value.bindings.forEach(display);
-    else if (value.type === 'scalar') add(candidateAddress, typeof value.value, value.value);
+    else if (value.type === 'scalar') {
+      const metadata = getQueryValueMetadata(value);
+      add(candidateAddress, metadata?.kind ?? typeof value.value, metadata?.numericLexeme ?? value.value);
+    }
     else throw Error('Select a binding or scalar value.');
   }
   return rows;

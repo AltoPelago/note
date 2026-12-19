@@ -176,6 +176,16 @@ try {
     await page.setViewportSize({ width, height: 800 });
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   }
+  await page.fill('#query', '// catalog\nfrom $.books.* select .title');
+  await page.click('#run');
+  await waitQuery();
+  assert.deepEqual(await page.locator('tbody td:last-child').allTextContents(), ['The Salt Road', 'Drift', 'Night Trains']);
+  for (const [literal, kind] of [['42', 'number'], ['"42"', 'string']]) {
+    await page.fill('#query', 'from $ select ' + literal);
+    await page.click('#run');
+    await waitQuery();
+    assert.deepEqual(await page.locator('tbody td').allTextContents(), ['$', kind, '42']);
+  }
   for (const bytes of [note, compact]) {
     await open('sample.note', bytes);
     await waitQuery();
