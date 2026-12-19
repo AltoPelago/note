@@ -135,11 +135,7 @@ pub fn validate(record: &Record) -> Result<()> {
             f[3].value(f[1].text())?;
         }
         Null if !matches!(f[0].text(), Some("reserved" | "reason")) => return Err(Error::Mode),
-        Address => {
-            if f[0].expect(Sansa)?.fields[4] != f[2] {
-                return Err(Error::Canonical);
-            }
-        }
+        Address if f[0].expect(Sansa)?.fields[4] != f[2] => return Err(Error::Canonical),
         Node => {
             let mut keys = HashSet::new();
             for block in f[2].list()? {

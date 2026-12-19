@@ -44,7 +44,7 @@ pub fn open(file: &[u8], limits: Limits) -> Result<(Profile, Cow<'_, [u8]>)> {
     let mut previous = None;
     let mut section = None;
     let mut ranges = Vec::new();
-    for entry in file[28..boundary].chunks_exact(20) {
+    for entry in file[28..boundary].as_chunks::<20>().0 {
         let (id, flags) = (word(entry, 0), word(entry, 2));
         if previous.is_some_and(|p| p >= id) || flags > 1 {
             return Err(Error::Directory);
