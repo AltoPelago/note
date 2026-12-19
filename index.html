@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note Playground</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header><nav>
+  <svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><path fill="#ed5934" d="M2 4h21l11 11v17H13L2 21z"/><path fill="#992f1f" d="M23 4v11h11z"/><path fill="white" d="M8 11h4l8 9v-4h4v10h-4l-8-9v9H8z"/></svg>
+  <strong>Note</strong><span class="slash">/</span><h1>Playground</h1>
+  <a href="https://github.com/AltoPelago/note/blob/main/specifications/note.md" target="_blank" rel="noopener">Specification ↗</a>
+  <a href="https://github.com/AltoPelago/note" target="_blank" rel="noopener">GitHub ↗</a>
+</nav></header>
+<main>
+<div class="tools">
+  <label class="examples">Example
+    <select id="example" aria-label="Load example">
+      <option value="" disabled>Custom input</option>
+      <option value="station" selected>Weather station</option>
+      <option value="album">Music library</option>
+      <option value="binary">Binary data</option>
+      <option value="precision">Numeric precision</option>
+    </select>
+  </label>
+  <button id="open"><svg viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg>Open file</button>
+  <input type="file" hidden id="file" accept=".note,.film,.aeon,.telex">
+  <span class="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Runs locally in your browser</span>
+</div>
+<div class="workspace">
+<section class="input">
+  <div class="bar"><h2>Input</h2>
+    <select id="format" aria-label="Input format">
+      <option value="aeon">AEON</option><option value="telex">Telex</option>
+      <option value="note">Note · hex</option><option value="film">Film · hex</option>
+    </select>
+    <button class="plain" id="reset">Reset</button>
+  </div>
+  <div class="editor">
+    <pre id="lines" aria-hidden="true"></pre>
+    <textarea id="source" aria-label="Input source" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" dir="ltr"></textarea>
+  </div>
+  <div class="foot"><span id="status" role="status"></span><span id="length"></span></div>
+</section>
+<section class="output">
+  <div id="tabs" class="bar" role="group" aria-label="Output format">
+    <button data-target="note" aria-pressed="true">Note</button>
+    <button data-target="aeon">AEON</button>
+    <button data-target="telex">Telex</button>
+    <button data-target="film">Film</button>
+    <button data-target="tree">Tree</button>
+  </div>
+  <div id="preview" tabindex="0" aria-label="Output preview"></div>
+  <div class="foot">
+    <span id="size"></span>
+    <button class="plain" id="copy" disabled><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg><span>Copy</span></button>
+    <button id="save" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Download</button>
+  </div>
+</section>
+</div>
+<section class="inspector">
+  <div class="bar"><h2>Note envelope</h2>
+    <div id="profiles" role="group" aria-label="Note output profile">
+      <button data-profile="performance" aria-pressed="true">Performance <span></span></button>
+      <button data-profile="compact">Compact <span></span></button>
+    </div>
+  </div>
+  <dl>
+    <div><dt>Magic bytes</dt><dd id="magic"></dd></div>
+    <div><dt>Version</dt><dd id="version"></dd></div>
+    <div><dt>Profile</dt><dd id="profile"></dd></div>
+    <div><dt>Sections</dt><dd id="sections"></dd></div>
+    <div><dt>Payload</dt><dd id="payload"></dd></div>
+  </dl>
+</section>
+<footer>Note 1.0 draft · 64 KiB input limit · Downloads are regenerated. Optional sections are omitted.</footer>
+</main>
+</body>
+</html>
