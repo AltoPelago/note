@@ -53,7 +53,8 @@ temporary projections and copies may precede rejection.
 
 The shared [example](../conformance/interop) pins source, Telex and Film
 (lowercase hex) from the released codecs. Check each import against the
-explicit positional tree in the SDK tests, both Note storage profiles,
+[shared positional tree](../conformance/interop/example.tree.json), both Note storage profiles,
 exact transport outputs and equivalent regenerated source. Rust tests also
 cover body-only streams, nested attributes and references, malformed input,
-resource refusals and lossy exports.
+resource refusals and lossy exports. The [qualification suite](../conformance/qualification)
+checks exchanges across all four runtime targets.

@@ -28,7 +28,8 @@ target compiled semantics, excluding source positions, comments and formatting.
 A lossless adapter MUST reject projections missing required document information
 or unsupported selectors instead of fabricating defaults. A node whose binding
 key differs from its intrinsic tag cannot be exported as an intrinsic AEON
-binding. Exact adapter profiles and their test vectors are pending.
+binding. See the [adapter profile](interoperability.md) and
+[qualification fixtures](../conformance/qualification).
 
 ## 1. Envelope
 
