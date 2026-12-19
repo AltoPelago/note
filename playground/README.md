@@ -67,3 +67,37 @@ republish, run **Conformance** from the Actions tab with **main** selected.
 Keep the Pages source set to **GitHub Actions** and restrict the deployment
 environment to the `main` branch. No custom domain or repository secrets
 are needed.
+
+### Post-deployment verification
+
+After a successful publish, the read-only **verify-pages** job downloads
+the same run’s Pages artifact. It compares every file and the site root
+with the live responses, retrying stale responses up to eight times at
+15-second intervals. It then runs the Chromium suite against the public URL.
+The [Pages workflow](../.github/workflows/pages.yml) holds one queue slot
+through publication and verification. A stale run that skips publishing
+also skips verification.
+
+The job checks both published tags and commits, the Latest designation,
+release-note destinations, linked qualification runs, and the rendered README, release
+notes and playground links. It checks all four packages through registry APIs and
+compares downloaded files with registry checksums. This avoids interactive
+registry web challenges. It never installs the downloaded packages.
+A failure marks Conformance red after publication. It does not roll back
+the deployment. For transient failures, rerun failed jobs while that revision
+is still live.
+
+For a local rehearsal, extract the deployed run’s `artifact.tar` into an
+empty `playground/dist/` and install the locked TypeScript dev dependencies.
+Run these commands from the repository root with Node 24, Chrome and
+an authenticated GitHub CLI.
+
+```sh
+node --test playground/verify.test.mjs
+node playground/verify.mjs
+npm --prefix implementations/typescript run test:playground -- --live
+```
+
+When announcing a new release, update the published version, commit and
+evidence links in [checks.mjs](checks.mjs) alongside the README and playground.
+Keep the published pins unchanged while preparing unreleased SDK builds.

@@ -87,6 +87,7 @@ jobs:
       - run: node examples/interchange.ts
       - run: npm run test:browser
       - run: node ../../playground/build.mjs
+      - run: node --test ../../playground/verify.test.mjs
       - run: npm run test:playground
       - uses: actions/setup-python@v6
         with:
@@ -116,28 +117,13 @@ jobs:
   pages:
     needs: [wire, rust, interchange, python, sdk]
     if: github.repository == 'AltoPelago/note' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
+    # Keep one queue slot until the published artifact has been verified.
     concurrency:
       group: github-pages
       queue: max
-    steps:
-      - name: Check that this revision still heads main
-        id: current
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-          if [ "$tip" = "$GITHUB_SHA" ]; then
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Publish playground
-        if: steps.current.outputs.publish == 'true'
-        id: publish
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
