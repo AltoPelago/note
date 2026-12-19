@@ -1,5 +1,7 @@
 # Note playground
 
+[Open the hosted playground](https://altopelago.github.io/note/).
+
 Edit AEON or Telex, paste Note or Film as hex, or open a local file with
 one of those four extensions. Choose an output to convert. **Copy** uses
 text or hexadecimal bytes. **Download** saves the full output, including
@@ -49,3 +51,19 @@ records, 16,384 list items, 1 MiB each for Note file and payload, the
 show at most 32,768 UTF-16 code units and binary previews 4,096 bytes.
 Copy and download include the entire result. The input limit may be smaller
 than a generated file.
+
+## GitHub Pages
+
+The [Conformance workflow](../.github/workflows/conformance.yml) builds
+the static site once in the SDK job. Chromium exercises the project URL
+prefix `/note/` and the test checks the output file list before upload.
+Pull requests in AltoPelago/note produce a preview artifact only. To inspect
+it, download `github-pages` from the run and serve the extracted site locally.
+
+After all conformance jobs pass on a push to `main`, the Pages job deploys
+that run's tested artifact to the `github-pages` environment. It checks
+the main branch tip before publishing to skip stale runs. To rebuild and
+republish, run **Conformance** from the Actions tab with **main** selected.
+Keep the Pages source set to **GitHub Actions** and restrict the deployment
+environment to the `main` branch. No custom domain or repository secrets
+are needed.
