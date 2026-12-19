@@ -47,7 +47,8 @@ macro_rules! tags {
             }
         }
         impl Tag {
-            pub(crate) fn schema(self) -> &'static str {
+            /// Field grammar for language bindings. See the Note positional table.
+            pub fn schema(self) -> &'static str {
                 match self { $(Self::$tag => $schema),+ }
             }
         }

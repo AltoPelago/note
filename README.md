@@ -34,9 +34,15 @@ writer bytes. `literal-129-reader` exercises a different valid partition.
 without runtime dependencies. From `implementations/rust` run
 `cargo test --locked` and `cargo run --locked --example roundtrip`.
 
+## TypeScript and WebAssembly
+
+The [TypeScript SDK](implementations/typescript/README.md) uses the same
+Rust codec in Node and browsers. It reads and writes files, constructs
+documents from positional trees and retains them in WASM until disposal.
+See the [example](implementations/typescript/examples/roundtrip.ts).
+
 ## Roadmap
 
-- Expose the Rust codec through WASM to a TypeScript SDK.
 - Add bidirectional AEON, Telex and Film adapters, examples and a playground.
 - Add cross-runtime and adapter qualification before freezing the standard. Python bindings can follow.
 

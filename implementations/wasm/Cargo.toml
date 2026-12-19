@@ -1,0 +1,21 @@
+[package]
+name = "note-wasm"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+note-core = { path = "../rust" }
+wasm-bindgen = "=0.2.130"
+js-sys = "=0.3.107"
+
+[profile.release]
+opt-level = "s"
+lto = true
+
+[lints.rust]
+unsafe_code = "forbid"
