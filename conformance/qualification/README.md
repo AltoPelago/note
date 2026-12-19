@@ -1,6 +1,6 @@
 # Cross-runtime qualification
 
-This is a pre-freeze regression gate for the working drafts. It tests native
+This suite qualifies implementations against [Note 1.0](../../specifications/1.0.md). It tests native
 Rust, the installed Python wheel, and the TypeScript SDK in Node and Chromium.
 All four use the Rust core. Agreement checks binding, packaging, target and
 transport behavior. A defect common to the shared implementation can still pass.
@@ -64,4 +64,4 @@ and inventory changes together when extending the corpus.
 This gate supplements the per-runtime suites. It samples adapter grammar,
 errors and limits on one Python version and one browser engine. It does
 not establish exhaustive coverage, independent provider compatibility,
-performance budgets or a frozen standard.
+performance budgets or SDK compatibility across releases.

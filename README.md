@@ -1,4 +1,6 @@
-# Note
+# Note 1.0
+
+**Frozen file standard** · [Release definition](specifications/1.0.md) · [SHA-256 manifest](specifications/1.0.sha256)
 
 Note (`.note`) stores a retained binary AEON document. Both storage profiles
 preserve the same ordered records, including the header, types, attributes,
@@ -9,7 +11,7 @@ an AES stream. Source layout and comments are outside this contract.
 and convert files in your browser. Documents stay on your device.
 You can also [run it locally](playground/README.md#run-locally).
 
-Start with the [wire draft](specifications/note.md), [document semantics](specifications/document.md)
+Start with the [wire specification](specifications/note.md), [document semantics](specifications/document.md)
 and [wire vectors](conformance/vectors.json). Run the tests from the
 repository root with Node.js 22 or 24 and no dependencies.
 
@@ -61,12 +63,13 @@ From `implementations/interop` run `cargo test --locked` and
 
 ## Qualification
 
-The [pre-freeze suite](conformance/qualification) exchanges both file profiles
+The [qualification suite](conformance/qualification) exchanges both file profiles
 and AEON, Telex and Film outputs across Rust, Python, Node and Chromium.
 The [1.0 compatibility review](specifications/compatibility.md) records what
 readers must accept, what survives a rewrite and what remains outside the
-file contract. The standard remains a working draft.
+file contract. The freeze covers the file format and document semantics.
+Implementation packages have independent versions.
 
-The wire draft adapts the MIT-licensed BAEON v0.1 positional format and
+The wire specification adapts the MIT-licensed BAEON v0.1 positional format and
 compact algorithm. Note has a distinct signature and version. A BAEON file
 cannot be migrated by changing its extension.

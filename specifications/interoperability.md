@@ -1,4 +1,4 @@
-# Note interchange • working draft
+# Note 1.0 interchange • optional profile
 
 This adapter profile targets altopelago-aeon-core 0.19.0 and
 altopelago-aes-telex 0.4.1. It leaves the Note wire format and dependency-free
