@@ -45,6 +45,12 @@ Rust codec in Node and browsers. It reads and writes files, constructs
 documents from positional trees and retains them in WASM until disposal.
 See the [example](implementations/typescript/examples/roundtrip.ts).
 
+## Python
+
+The [native Python bindings](implementations/python/README.md) expose the
+same Rust core and adapters as `altopelago.note` on CPython 3.12–3.14.
+See the [file and interchange example](implementations/python/examples/roundtrip.py).
+
 ## Interoperability
 
 The [Rust adapters](implementations/interop) and TypeScript SDK import and
@@ -55,7 +61,7 @@ From `implementations/interop` run `cargo test --locked` and
 
 ## Roadmap
 
-- Add cross-runtime and adapter qualification before freezing the standard. Python bindings can follow.
+- Add cross-runtime and adapter qualification before freezing the standard.
 
 The wire draft adapts the MIT-licensed BAEON v0.1 positional format and
 compact algorithm. Note has a distinct signature and version. A BAEON file

@@ -1,0 +1,22 @@
+[build-system]
+requires = ["maturin==1.16.0"]
+build-backend = "maturin"
+
+[project]
+name = "altopelago-note"
+version = "0.1.0"
+description = "Native Rust bindings for Note files and AEON, Telex and Film interchange"
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+license = "MIT"
+license-files = ["LICENSE"]
+
+[project.urls]
+Repository = "https://github.com/AltoPelago/note"
+
+[tool.maturin]
+bindings = "pyo3"
+module-name = "altopelago.note._native"
+python-source = "python"
+strip = true
+exclude = ["python/**/__pycache__", "python/**/*.pyc"]
