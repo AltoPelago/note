@@ -14,3 +14,15 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: node --test conformance/*.test.mjs
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: implementations/rust
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update
+      - run: cargo +stable fmt --check
+      - run: cargo +stable clippy --locked --all-targets -- -D warnings
+      - run: cargo +stable test --locked
+      - run: cargo +stable run --locked --example roundtrip

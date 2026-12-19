@@ -28,9 +28,15 @@ hex and u64 fields are decimal strings. Error labels are local to the tests.
 The two empty-document vectors and `literal-129-writer` pin deterministic
 writer bytes. `literal-129-reader` exercises a different valid partition.
 
+## Rust core
+
+[The Rust crate](implementations/rust/README.md) reads and writes Note files
+without runtime dependencies. From `implementations/rust` run
+`cargo test --locked` and `cargo run --locked --example roundtrip`.
+
 ## Roadmap
 
-- Build one production Rust codec and expose it through WASM to a TypeScript SDK.
+- Expose the Rust codec through WASM to a TypeScript SDK.
 - Add bidirectional AEON, Telex and Film adapters, examples and a playground.
 - Add cross-runtime and adapter qualification before freezing the standard. Python bindings can follow.
 
