@@ -41,6 +41,32 @@ jobs:
       - run: cargo +stable clippy --locked --all-targets -- -D warnings
       - run: cargo +stable test --locked
       - run: cargo +stable run --locked --example interchange
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.12', '3.13', '3.14']
+    defaults:
+      run:
+        working-directory: implementations/python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: python -m pip install maturin==1.16.0
+      - run: maturin build --release --locked --interpreter python
+      - run: python -m pip install --no-index target/wheels/*.whl
+      - run: python -m unittest discover -s tests -v
+      - run: python examples/roundtrip.py
+      - name: Check installed Python type hints
+        if: matrix.python == '3.14'
+        run: |
+          python -m pip install mypy==2.5.0
+          python -m mypy --strict tests/typing_contract.py
   sdk:
     runs-on: ubuntu-latest
     defaults:
@@ -68,7 +94,7 @@ jobs:
         with:
           path: playground/dist
   pages:
-    needs: [wire, rust, interchange, sdk]
+    needs: [wire, rust, interchange, python, sdk]
     if: github.repository == 'AltoPelago/note' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
