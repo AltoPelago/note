@@ -79,8 +79,8 @@ through publication and verification. A stale run that skips publishing
 also skips verification.
 
 The job checks both published tags and commits, the Latest designation,
-release-note destinations, linked qualification runs, and the README and
-playground links. It checks all four packages through registry APIs and
+release-note destinations, linked qualification runs, and the rendered README, release
+notes and playground links. It checks all four packages through registry APIs and
 compares downloaded files with registry checksums. This avoids interactive
 registry web challenges. It never installs the downloaded packages.
 A failure marks Conformance red after publication. It does not roll back
@@ -89,7 +89,8 @@ is still live.
 
 For a local rehearsal, extract the deployed run’s `artifact.tar` into an
 empty `playground/dist/` and install the locked TypeScript dev dependencies.
-Run these commands from the repository root with Node 24 and Chrome.
+Run these commands from the repository root with Node 24, Chrome and
+an authenticated GitHub CLI.
 
 ```sh
 node --test playground/verify.test.mjs

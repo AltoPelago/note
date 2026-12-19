@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { archive, checkPackages, checkReadme, checkReleases, checkSite, site } from './checks.mjs';
+import { anchors, archive, checkPackages, checkReadme, checkReleases, checkSite, site } from './checks.mjs';
 
 test('README destinations belong to the right labels', async () => {
   const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
   checkReadme(readme);
+  const html = readme.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
+  checkReadme(readme, html);
+  const link = '<a href="' + site + '">Open the Note playground</a>';
+  for (const hidden of ['', '<code>[Open the Note playground](' + site + ')</code>']) {
+    assert.throws(() => checkReadme(readme, html.replace(link, hidden)), /Missing rendered/);
+  }
+  assert.deepEqual(anchors('label](' + site + ')'), []);
+  assert.deepEqual(anchors('<a href="' + site + '" rel="nofollow">label</a>'), [[site, 'label']]);
   const swapped = readme.replace(/crates\/(altopelago-note-)(core|interop)/g,
     (_, prefix, name) => 'crates/' + prefix + (name === 'core' ? 'interop' : 'core'));
   assert.throws(() => checkReadme(swapped), /incorrect README link/);
@@ -23,7 +31,7 @@ test('retry the entire snapshot if a CDN edge still serves an old asset', async 
 });
 
 test('reject a different Latest release, moved tag or missing release links', async () => {
-  const release = { tag_name: 'v1.0', draft: false, prerelease: false, body: '' };
+  const release = { tag_name: 'v1.0', draft: false, prerelease: false, body_html: '' };
   await assert.rejects(checkReleases(async () => ({ ...release, tag_name: 'sdk-v0.1.1' })), /v1.0/);
   await assert.rejects(checkReleases(async () => release), /Unexpected revision/);
   await assert.rejects(checkReleases(async () => ({

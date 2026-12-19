@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -28,14 +30,27 @@ export const links = [
   ['Python', packages[3]],
 ];
 
-export function checkReadme(markdown) {
+// The local build checks source pins. After publishing, also require actual
+// anchors in GitHub's rendered HTML, where code samples are escaped.
+export function checkReadme(markdown, html) {
   const labels = ['Open the Note playground', 'Note 1.0 file standard', 'SDK ' + version,
     ...crates, '@altopelago/note', 'altopelago-note'];
   const destinations = [site, standardURL, sdkURL, ...packages];
+  const rendered = html === undefined ? null : anchors(html);
   for (const [i, label] of labels.entries()) {
     assert.ok(markdown.includes('[' + label + '](' + destinations[i] + ')'),
       'Missing or incorrect README link: ' + label);
+    if (rendered) {
+      assert.ok(rendered.some(([url, text]) => url === destinations[i] && text === label),
+        'Missing rendered README link: ' + label);
+    }
   }
+}
+
+export function anchors(html) {
+  assert.equal(typeof html, 'string');
+  return Array.from(html.matchAll(/<a href="([^"]+)"[^>]*>(?:<code>)?([^<]*)/g),
+    ([, href, text]) => [href, text]);
 }
 
 async function retry(operation, attempts, delay) {
@@ -50,9 +65,9 @@ async function retry(operation, attempts, delay) {
   }
 }
 
-async function bytes(url, headers = {}) {
+async function bytes(url) {
   const response = await fetch(url, {
-    headers: { 'user-agent': 'Note release verification (' + repo + ')', ...headers },
+    headers: { 'user-agent': 'Note release verification (' + repo + ')' },
     redirect: 'error', signal: AbortSignal.timeout(15000),
   });
   if (response.status !== 200) throw new Error(url + ': HTTP ' + response.status);
@@ -97,8 +112,14 @@ export async function checkReleases(api) {
       ? [spec + '1.0.md', ...packages, ...evidence, commit]
       : [sdkURL, ...specs.slice(0, -1).map(name => spec + name),
         repo + '/tree/' + standard + '/conformance', ...evidence, commit, spec + specs.at(-1)];
-    const actual = Array.from(release.body.matchAll(/\]\(([^)]+)\)/g), match => match[1]);
-    assert.deepEqual(actual, expected, tag + ' release links');
+    const labels = tag === sdk
+      ? ['Note 1.0 file standard', 'Rust core', 'Rust interop', 'TypeScript and WASM', 'Python',
+        'Conformance', 'package checks', sha.slice(0, 7)]
+      : ['Note SDK ' + version + ' release', 'Note 1.0 edition', 'Binary format',
+        'Document semantics and base writer', 'AEON, Telex and Film interchange', 'compatibility review',
+        'conformance corpus', 'qualification run', sha, 'Manifest'];
+    const actual = anchors(release.body_html);
+    assert.deepEqual(actual, expected.map((url, i) => [url, labels[i]]), tag + ' release links');
     for (const id of runs) {
       const run = await api('actions/runs/' + id);
       assert.equal(run.head_sha, sha);
@@ -149,9 +170,12 @@ export async function checkPackages(get = url => retry(() => bytes(url), 3, 3000
   }
 }
 
-export function github(path) {
+export function github(path, html = false) {
   return retry(async () => {
-    const headers = process.env.GH_TOKEN ? { authorization: 'Bearer ' + process.env.GH_TOKEN } : {};
-    return JSON.parse(await bytes('https://api.github.com/repos/AltoPelago/note/' + path, headers));
+    const accept = html ? 'application/vnd.github.html+json' : 'application/vnd.github.full+json';
+    const { stdout } = await promisify(execFile)('gh', [
+      'api', '--hostname', 'github.com', '-H', 'Accept: ' + accept, 'repos/AltoPelago/note/' + path,
+    ], { timeout: 20000, maxBuffer: 8 * 1024 * 1024 });
+    return html ? stdout : JSON.parse(stdout);
   }, 3, 3000);
 }
