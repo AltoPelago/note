@@ -17,17 +17,31 @@ function read(format, source) {
   return readers[format](source, limits);
 }
 
+// A comparison profile can exceed its file budget even when the selected
+// output fits. Keep these refusals separate from input validation.
+function encode(doc, profile) {
+  try {
+    return { data: doc.encode(profile) };
+  } catch (e) {
+    if (!(e instanceof NoteError)) throw e;
+    return { error: e.code };
+  }
+}
+
 function convert({ format, source, profile, target }) {
   const doc = read(format, source);
   try {
-    const performance = doc.encode('performance');
-    const compact = doc.encode('compact');
+    const performance = encode(doc, 'performance');
+    const compact = encode(doc, 'compact');
     const note = profile === 'compact' ? compact : performance;
-    const result = { size: performance.length, compact: compact.length,
-      original: doc.profile, header: note.slice(0, 48) };
+    const result = { performance: performance.data?.length, compact: compact.data?.length,
+      original: doc.profile, header: note.data?.slice(0, 48) };
     try {
       switch (target) {
-        case 'note': result.output = note; break;
+        case 'note':
+          result.output = note.data;
+          result.exportError = note.error;
+          break;
         case 'aeon': result.output = doc.toAeon(); break;
         case 'telex': result.output = doc.toTelex(); break;
         case 'film': result.output = doc.toFilm(); break;

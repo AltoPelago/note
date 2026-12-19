@@ -7,7 +7,8 @@ raw bytes for Note and Film. Tree is the SDK's positional JSON snapshot.
 The numeric precision example demonstrates a refused lossy AES export.
 
 The inspector describes a newly encoded Note file for the selected output
-profile, even when viewing another format. The input status shows the
+profile, even when viewing another format. A profile marked N/A could not be encoded. Its envelope fields stay blank
+when selected, and other outputs remain independent. The input status shows the
 original profile for opened Note files. The payload size excludes the
 48-byte envelope and directory. Rewriting omits unknown optional sections.
 Source layout and comments are outside document equality.

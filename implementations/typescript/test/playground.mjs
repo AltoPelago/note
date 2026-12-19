@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { Note, init } from '@altopelago/note';
 import { chromium } from 'playwright-core';
 
 const fixture = ext => readFile('../../conformance/interop/example.' + ext);
@@ -97,6 +98,25 @@ try {
     await page.setViewportSize({ width, height: 800 });
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   }
+  // The payload fits, but adding the Performance envelope exceeds 1 MiB.
+  await init();
+  const text = 'a'.repeat(1048526);
+  const large = Note.fromTree([1, null, [[4, 'x', null, null, [], [12, text]]]]);
+  const smallFile = Buffer.from(large.encode('compact'));
+  large.dispose();
+  await tab('note');
+  await page.click('[data-profile=compact]');
+  await open('large.note', smallFile);
+  await page.waitForSelector('#save:enabled,.warning');
+  assert.ok(await page.isEnabled('#save'));
+  assert.deepEqual(await download('note'), smallFile);
+  await page.click('[data-profile=performance]');
+  await page.waitForSelector('.warning');
+  assert.match(await page.textContent('#status'), /Valid/);
+  assert.ok(await page.isDisabled('#save'));
+  assert.equal(await page.textContent('#magic'), '—');
+  await tab('tree');
+  assert.equal(JSON.parse(await download('json'))[2][0][5][1], text);
   assert.deepEqual(errors, []);
   console.log('Chromium', browser.version(), 'playground passed');
 } finally {

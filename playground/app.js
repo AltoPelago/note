@@ -74,15 +74,17 @@ function fail(code) {
 }
 
 function inspect(result) {
+  for (const b of $('profiles').children) {
+    const size = result[b.dataset.profile];
+    b.firstElementChild.textContent = size === undefined ? 'N/A' : size + ' B';
+  }
+  if (!result.header) return;
   const view = new DataView(result.header.buffer, result.header.byteOffset);
   $('magic').textContent = bytes(result.header.slice(0, 8));
   $('version').textContent = view.getUint16(8, true) + '.' + view.getUint16(10, true);
   $('profile').textContent = profile;
   $('sections').textContent = view.getUint16(24, true);
   $('payload').textContent = view.getBigUint64(40, true) + ' B';
-  for (const b of $('profiles').children) {
-    b.firstElementChild.textContent = (b.dataset.profile === 'compact' ? result.compact : result.size) + ' B';
-  }
 }
 
 function showHex(data) {
@@ -127,8 +129,9 @@ function display(result) {
   status(format.value === 'note' ? 'Valid · ' + result.original : 'Valid document');
   inspect(result);
   if (result.exportError) {
-    warn('Cannot export this document to ' + target + ' (' + result.exportError +
-      '). Try Note or Tree to keep all retained values.');
+    const label = target === 'note' ? profile + ' Note' : target;
+    warn('Cannot export this document to ' + label + ' (' + result.exportError +
+      '). Try another profile or inspect the retained Tree.');
     return;
   }
   output = result.output;
