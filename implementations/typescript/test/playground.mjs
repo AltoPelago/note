@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { checkReadme, checkSite, links, site } from '../../../playground/verify.mjs';
+import { checkReadme, checkSite, links, site } from '../../../playground/checks.mjs';
 import { chromium } from 'playwright-core';
 
 const live = process.argv.includes('--live');

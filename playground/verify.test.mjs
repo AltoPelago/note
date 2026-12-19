@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { archive, checkPackages, checkReadme, checkReleases, checkSite, site } from './verify.mjs';
+import { archive, checkPackages, checkReadme, checkReleases, checkSite, site } from './checks.mjs';
 
 test('README destinations belong to the right labels', async () => {
   const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');

@@ -115,80 +115,15 @@ jobs:
         with:
           path: playground/dist
   pages:
-    outputs:
-      published: ${{ steps.publish.outcome }}
     needs: [wire, rust, interchange, python, sdk]
     if: github.repository == 'AltoPelago/note' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
+    # Keep one queue slot until the published artifact has been verified.
     concurrency:
       group: github-pages
       queue: max
-    steps:
-      - name: Check that this revision still heads main
-        id: current
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-          if [ "$tip" = "$GITHUB_SHA" ]; then
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Publish playground
-        if: steps.current.outputs.publish == 'true'
-        id: publish
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-  verify-pages:
-    needs: pages
-    if: needs.pages.outputs.published == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
     permissions:
       contents: read
       actions: read
-      deployments: read
-    concurrency:
-      group: github-pages
-      queue: max
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: github-pages
-          path: ${{ runner.temp }}/pages
-      - name: Check for a newer Pages deployment in the queue
-        id: deployed
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          latest=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=1" --jq '.[0].id')
-          status=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$latest/statuses" --jq '.[0].state')
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$latest" --jq '.sha')
-          if [ "$status" = success ] && [ "$sha" != "$GITHUB_SHA" ]; then
-            echo "::notice::Pages already advanced to $sha"
-            echo "superseded=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Verify the deployed files and run Chromium
-        if: steps.deployed.outputs.superseded != 'true'
-        working-directory: implementations/typescript
-        run: |
-          mkdir ../../playground/dist
-          tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C ../../playground/dist
-          npm ci --ignore-scripts
-          npm run test:playground -- --live
-      - name: Verify GitHub releases and published SDK packages
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node playground/verify.mjs
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

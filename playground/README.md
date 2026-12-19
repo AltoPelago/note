@@ -74,8 +74,9 @@ After a successful publish, the read-only **verify-pages** job downloads
 the same run’s Pages artifact. It compares every file and the site root
 with the live responses, retrying stale responses up to eight times at
 15-second intervals. It then runs the Chromium suite against the public URL.
-Deployment and verification share the Pages queue. If another successful
-deployment has already replaced this revision, its own run checks the site.
+The [Pages workflow](../.github/workflows/pages.yml) holds one queue slot
+through publication and verification. A stale run that skips publishing
+also skips verification.
 
 The job checks both published tags and commits, the Latest designation,
 release-note destinations, linked qualification runs, and the README and
@@ -83,8 +84,8 @@ playground links. It checks all four packages through registry APIs and
 compares downloaded files with registry checksums. This avoids interactive
 registry web challenges. It never installs the downloaded packages.
 A failure marks Conformance red after publication. It does not roll back
-the deployment. Inspect the failing step and rerun failed jobs for a
-transient network error.
+the deployment. For transient failures, rerun failed jobs while that revision
+is still live.
 
 For a local rehearsal, extract the deployed run’s `artifact.tar` into an
 empty `playground/dist/` and install the locked TypeScript dev dependencies.
@@ -97,5 +98,5 @@ npm --prefix implementations/typescript run test:playground -- --live
 ```
 
 When announcing a new release, update the published version, commit and
-evidence links in [verify.mjs](verify.mjs) alongside the README and playground.
+evidence links in [checks.mjs](checks.mjs) alongside the README and playground.
 Keep the published pins unchanged while preparing unreleased SDK builds.
