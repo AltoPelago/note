@@ -76,7 +76,7 @@ it like a decoded file. `doc.toAeon()` and `doc.toTelex()` return strings.
 `doc.toFilm()` returns a fresh Uint8Array. Run `node examples/interchange.ts`
 after building.
 
-The [interchange draft](../../specifications/interoperability.md) defines
+The [interchange profile](../../specifications/interoperability.md) defines
 a restricted subset with a 1 MiB cap. `fileBytes` still governs .note files
 only. Handle `NoteError` on both import and export. Conversion codes include
 `aeon`, `telex`, `film`, `unsupported`, `lossy` and `limit`.

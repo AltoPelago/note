@@ -1,4 +1,4 @@
-//! Standalone Note 1.0 draft codec. See the repository specification for field order.
+//! Standalone Note 1.0 codec. See the repository specification for field order.
 //! Use [decode] for documents. [decode_wire] only checks positional syntax.
 mod envelope;
 mod model;

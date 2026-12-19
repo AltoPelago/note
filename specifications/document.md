@@ -1,4 +1,4 @@
-# Note 1.0 document semantics and base writer • working draft
+# Note 1.0 document semantics and base writer • standard
 
 This contract applies after [wire syntax](note.md) validation. A document
 reader MUST reject a syntactically readable tree that violates any rule
@@ -21,7 +21,7 @@ preserve extension data.
 
 The root MUST be a document. Each nested record MUST occupy a role assigned
 below. Value tags are 7–27, 30 and 48–51, subject to binary ownership below.
-All numeric tags and field orders refer to section 2 of the wire draft.
+All numeric tags and field orders refer to section 2 of the wire specification.
 
 | Owner | Allowed children |
 | --- | --- |

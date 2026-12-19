@@ -1,9 +1,9 @@
 # note-core
 
 Standalone Rust implementation of the [Note wire](../../specifications/note.md)
-and [document](../../specifications/document.md) drafts. The crate has no
+and [document](../../specifications/document.md) specifications. The crate has no
 runtime dependencies. Tests use serde_json to consume the repository fixtures.
-The crate is unpublished and its API may change with the draft.
+The crate is unpublished and its API is versioned independently.
 
 Run these commands from this directory with a current stable Rust toolchain.
 

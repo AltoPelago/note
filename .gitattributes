@@ -1,0 +1,6 @@
+# Keep the Note 1.0 release manifest and its inputs byte-stable on checkout.
+/specifications/*.md text eol=lf
+/specifications/1.0.sha256 text eol=lf
+/conformance/*.json text eol=lf
+/conformance/interop/example.* text eol=lf
+/conformance/qualification/adapters.json text eol=lf

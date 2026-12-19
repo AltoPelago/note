@@ -1,8 +1,9 @@
-# Note 1.0 compatibility review • working draft
+# Note 1.0 compatibility review
 
-**Recommendation** — Retain the proposed 1.0 bytes and document semantics.
-No incompatible change was identified in the reviewed corpus. This review
-does not freeze the format, assign a new version or publish an SDK release.
+The [Note 1.0 decision](1.0.md) retains the reviewed bytes and document
+semantics. No incompatible change was identified in the reviewed corpus.
+This review records supporting evidence and does not define additional
+file requirements.
 
 ## What a conformance claim covers
 
@@ -77,13 +78,13 @@ cp conformance/vectors.json "$baseline/conformance/"
   cargo test --locked --manifest-path implementations/rust/Cargo.toml)
 ```
 
-Before freezing, rerun the [repository suites](../README.md) and
+For release verification, rerun the [repository suites](../README.md) and
 [qualification](../conformance/qualification/README.md) at the exact
-proposed release revision. Require unchanged historical cases and golden
+release revision. Require unchanged historical cases and golden
 bytes, successful positive and negative checks and no unresolved differences
 between the specifications and the implementations. Review any provider
-upgrade separately. A freeze decision must identify the normative documents,
-fixture revision and supported adapter pins explicitly.
+upgrade separately. The [release definition](1.0.md) records the normative
+documents, fixture revision and supported adapter pins.
 
 The historical replay covers the core and fixture helpers. The current
 matrix exercises bindings built on shared Rust code, with separate JavaScript

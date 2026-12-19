@@ -1,8 +1,7 @@
-# Note binary format • 1.0 working draft
+# Note binary format • 1.0 standard
 
-This document defines the proposed wire syntax for a single `.note` file.
-Version 1.0 identifies the proposed bytes. Publication and compatibility
-commitments are pending. See the [compatibility review](compatibility.md)
+This document defines the wire syntax for a single `.note` file under
+the [Note 1.0 freeze](1.0.md). See the [compatibility review](compatibility.md)
 for conformance classes and version handling. MUST and MUST NOT indicate requirements.
 
 ## Document and interoperability

@@ -66,4 +66,4 @@ Use nonnegative native-size integers. Limits apply per operation and stay
 on the document for subsequent writes. File size is checked on Note file
 reads and writes. Interchange also applies the adapter's 1 MiB cap and
 provider limits. These checks do not bound total memory, temporary copies
-or exported Python lists. See the [interchange draft](https://github.com/AltoPelago/note/blob/main/specifications/interoperability.md).
+or exported Python lists. See the [interchange profile](https://github.com/AltoPelago/note/blob/main/specifications/interoperability.md).
