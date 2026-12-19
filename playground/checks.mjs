@@ -93,8 +93,8 @@ export async function checkSite(assets, get = bytes, delay = 15000) {
   console.log('Matched all', assets.size, 'Pages files');
 }
 
-const sourceFiles = ['index.html', 'app.js', 'worker.js', 'style.css'];
-const sdkFiles = ['sdk/browser.js', 'sdk/sdk.js', 'sdk/wasm/note.js', 'sdk/wasm/note_bg.wasm'];
+const sourceFiles = ['sansa.html', 'sansa.css', 'sansa.js', 'index.html', 'app.js', 'worker.js', 'style.css'];
+const sdkFiles = ['sansa-worker.js', 'sdk/browser.js', 'sdk/sdk.js', 'sdk/wasm/note.js', 'sdk/wasm/note_bg.wasm'];
 export const siteFiles = [...sourceFiles, ...sdkFiles];
 
 // Standalone checks have no build artifact. Compare tracked files with the
@@ -118,7 +118,7 @@ export async function checkStandalone(get = bytes, delay = 15000) {
       }
     }, 3, delay);
   }
-  console.log('Checked all four generated SDK responses');
+  console.log('Checked generated worker and SDK responses');
 }
 
 const releases = [

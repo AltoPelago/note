@@ -107,3 +107,5 @@ footer a { margin:0; text-decoration:underline; text-underline-offset:3px }
   #preview { font-size:11px }
   .output .foot { height:auto; min-height:62px; flex-wrap:wrap }
 }
+.tools { flex-wrap:wrap }
+.query-link { margin:0; color:#ae391c; font-weight:650; padding:8px 0 }

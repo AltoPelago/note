@@ -162,6 +162,44 @@ try {
   assert.equal(await page.textContent('#magic'), '—');
   await tab('tree');
   assert.equal(JSON.parse(await download('json'))[2][0][5][1], text);
+  await page.click('.query-link');
+  const waitQuery = () => page.waitForFunction(() => {
+    const text = document.querySelector('#message')?.textContent;
+    return text && text !== 'Reading…';
+  });
+  await waitQuery();
+  assert.deepEqual(await page.locator('tbody td:last-child').allTextContents(), ['The Salt Road', 'Night Trains']);
+  await page.click('[title="$.books[1].title"]');
+  await waitQuery();
+  assert.equal(await page.textContent('tbody td:last-child'), 'Drift');
+  for (const width of [320, 390, 960, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  }
+  for (const bytes of [note, compact]) {
+    await open('sample.note', bytes);
+    await waitQuery();
+    assert.match(await page.textContent('#info'), bytes === note ? /performance/ : /compact/);
+    assert.equal(await page.textContent('tbody tr:first-child'), '$.answernumber42');
+    await page.fill('#query', '$.item[0]');
+    await page.press('#query', 'Control+Enter');
+    await waitQuery();
+    assert.equal(await page.textContent('tbody td:last-child'), 'café');
+  }
+  await page.fill('#query', 'from x');
+  await page.click('#run');
+  await waitQuery();
+  assert.match(await page.textContent('#message'), /select/);
+  assert.equal(await page.textContent('tbody'), '');
+  await page.click('#demo');
+  await open('invalid.note', Buffer.from('invalid'));
+  await waitQuery();
+  assert.match(await page.textContent('#message'), /Cannot open/);
+  assert.equal(await page.textContent('#paths'), '');
+  assert.equal(await page.textContent('tbody'), '');
+  await open('large.note', Buffer.alloc(65537));
+  await waitQuery();
+  assert.match(await page.textContent('#message'), /64 KiB/);
   assert.deepEqual(errors, []);
   console.log('Chromium', browser.version(), 'playground passed');
 } finally {

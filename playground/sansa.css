@@ -1,0 +1,30 @@
+.lab { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:18px }
+.bar { justify-content:space-between }
+.bar span,section p { color:var(--muted); font-size:13px }
+#name { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+#info { flex-shrink:0 }
+section p { padding:0 18px }
+#paths { max-height:490px; overflow:auto; padding:0 10px 14px }
+#paths button { width:100%; border:0; justify-content:space-between; font:13px var(--mono); text-align:left }
+#paths span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#paths span:last-child { color:#935026; max-width:40% }
+#paths button[aria-current=true] { background:#ffede7 }
+textarea { display:block; font:16px/1.6 var(--mono); resize:vertical; background:#fbfaf8; min-height:100px; white-space:pre-wrap }
+#run { background:#ba3d1b; color:white; border:0 }
+#run:hover { background:#963016 }
+.results { background:#21252d; color:#eff4ff; padding:22px; min-height:310px; overflow:auto; max-height:500px }
+.lab section+section { background:linear-gradient(white 50%,#21252d 50%) }
+.lab .bar { background:white }
+#message { color:#ffc5a9; overflow-wrap:anywhere }
+table { width:100%; text-align:left; margin-top:16px; border-collapse:collapse; table-layout:fixed }
+th { font-weight:500; color:#b3bdcc; font-size:12px }
+th:first-child { width:43% }
+th:nth-child(2) { width:23% }
+td,th { padding:12px 4px; border-bottom:1px solid #ffffff21; overflow-wrap:anywhere }
+td { font:13px/1.6 var(--mono); white-space:pre-wrap }
+td:last-child { color:#a9e2cc }
+@media(max-width:800px) {
+  .lab { grid-template-columns:minmax(0,1fr) }
+  #paths { max-height:172px }
+  .results { padding:14px; min-height:210px }
+}
