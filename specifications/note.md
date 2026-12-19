@@ -18,8 +18,8 @@ list order, exact text, binary octets and literal tags.
 Wire conformance covers the envelope, compact expansion and positional
 syntax below. A syntax reader MUST consume exactly one tag 1 record and
 enforce the header, body, header field, object and reference constraints
-above. Other nested record roles, scalar spelling rules and address validation
-are pending the document semantics draft. Syntax acceptance alone does
+above. The [document contract](document.md) adds nested record roles,
+metadata rules and writer conformance. Syntax acceptance alone does
 not establish a valid AEON document.
 
 AEON source and portable AES (Telex or Film) are separate import and export
@@ -131,7 +131,7 @@ unambiguous. Tags 12 and 30 both contain normalized logical UTF-8, but preserve
 AEON's ordinary-string versus trimtick literal-family boundary without storing
 source spelling or indentation.
 
-Tags 49, 50, and 51 are emitted when the enclosing normalized datatype base is
+Tags 49, 50, and 51 are emitted when the direct owning datatype is
 respectively `base64`, `inline`, or `embed` and the value has been decoded as
 Base64URL. Their payload is the decoded octet sequence, not Base64 text.
 Malformed `base64` is rejected by AEON validation. An `inline` or `embed` value

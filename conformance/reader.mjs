@@ -31,7 +31,7 @@ function expand(input) {
 }
 
 // Prefix ? means optional and * means list. Other codes follow section 2.
-const schemas = [
+export const schemas = [
   null, '?n *n', '*n', 't n', 't ?t ?t *n n', 't n', '?t ?t ?n *n *n',
   '?t ?t *n n', 't', 't', 't', 't t', 't', 't', 't', 't', 't',
   't', 't', 't', 't', 't', 'n t t', 't ?t **n ?t *n', '*n', '*n',
