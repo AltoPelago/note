@@ -16,6 +16,7 @@ jobs:
       - run: cargo fetch --locked --manifest-path implementations/rust/Cargo.toml
       - run: cargo fetch --locked --manifest-path implementations/interop/Cargo.toml
       - run: bash packaging/rust.sh
+      - run: python3 -B packaging/test_release.py
 
   npm:
     runs-on: ubuntu-latest
