@@ -45,9 +45,14 @@ function budgets(options: Limits): Uint32Array {
   return Uint32Array.from(values);
 }
 
+// The intrinsic getter recognizes foreign realms and ignores a spoofed tag.
+const typedArrayTag = Object.getOwnPropertyDescriptor(
+  Object.getPrototypeOf(Uint8Array.prototype), Symbol.toStringTag,
+)!.get!;
+
 function input(bytes: Uint8Array, options: Limits): Uint32Array {
   const limits = budgets(options);
-  if (!(bytes instanceof Uint8Array)) throw new NoteError('shape');
+  if (typedArrayTag.call(bytes) !== 'Uint8Array') throw new NoteError('shape');
   if (bytes.byteLength > limits[0]) throw new NoteError('limit');
   return limits;
 }

@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -116,4 +117,25 @@ test('limits apply before file transfer and across retained operations', () => {
   deep.dispose();
   copy.dispose();
   fails('limit', () => Note.fromTree(tree([24, [child]])));
+});
+
+test('readers accept foreign byte views and reject other typed arrays', () => {
+  for (const profile of profiles) {
+    const file = bytes(docs[0][profile]);
+    const view = runInNewContext(
+      'Uint8Array.from([0, ...file, 0]).subarray(1, -1)', { file });
+    assert.equal(view instanceof Uint8Array, false);
+    const doc = Note.decode(view);
+    assert.equal(doc.profile, profile);
+    assert.deepEqual(doc.toTree(), docs[0].tree);
+    doc.dispose();
+    assert.deepEqual(decodeWire(view), { profile, tree: docs[0].tree });
+    const lookalike = new Uint8ClampedArray(file);
+    Object.defineProperty(lookalike, Symbol.toStringTag, { value: 'Uint8Array' });
+    for (const read of [Note.decode, decodeWire]) {
+      fails('shape', () => read(lookalike));
+      fails('shape', () => read(new DataView(file.buffer)));
+      fails('limit', () => read(view, { fileBytes: view.length - 1 }));
+    }
+  }
 });
