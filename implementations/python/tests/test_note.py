@@ -73,12 +73,7 @@ class Conformance(unittest.TestCase):
         source = (EXAMPLE / "example.aeon").read_text(encoding="utf8")
         telex = (EXAMPLE / "example.telex").read_text(encoding="utf8")
         film = bytes.fromhex((EXAMPLE / "example.film.hex").read_text(encoding="ascii"))
-        expected = [1, [2, [[3, "version", [12, "1"]]]], [
-            [4, "answer", "id", "number", [[5, "unit", [6, None, None, [12, "m"], [], []]]], [8, "42"]],
-            [4, "item", None, None, [], [23, "item", None, [], None, [[12, "café"], [14, "true"]]]],
-            [4, "copy", None, None, [], [27, "pointer", [[28, "item"], [29, "0"]]]],
-            [4, "data", None, "base64", [], [49, "0102"]],
-        ]]
+        expected = json.loads((EXAMPLE / "example.tree.json").read_bytes())
         for doc in [Note.from_aeon(source), Note.from_telex(telex), Note.from_film(film)]:
             self.same_tree(doc.to_tree(), expected)
             for profile in PROFILES:

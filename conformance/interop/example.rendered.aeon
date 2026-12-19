@@ -1,0 +1,5 @@
+aeon:header = {"version" = "1"}
+"answer"\id\@{"unit" = "m"}:number = 42
+<"item"("café", true)>
+"copy" = ~>["item"][0]
+"data":base64 = &AQI=

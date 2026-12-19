@@ -1,0 +1,92 @@
+[
+  {
+    "id": "empty",
+    "source": "",
+    "rendered": "",
+    "tree": [1,null,[]]
+  },
+  {
+    "id": "clone",
+    "source": "a={b=1,c=true}\nr=~a.b",
+    "rendered": "\"a\" = {\"b\" = 1, \"c\" = true}\n\"r\" = ~[\"a\"].[\"b\"]\n",
+    "tree": [1,null,[
+      [4,"a",null,null,[],[26,[[4,"b",null,null,[],[8,"1"]],[4,"c",null,null,[],[14,"true"]]]]],
+      [4,"r",null,null,[],[27,"clone",[[28,"a"],[28,"b"]]]]
+    ]]
+  },
+  {
+    "id": "attribute-pointer",
+    "source": "a@{f={x=1}}=1\nb=~>a.@.f.x",
+    "rendered": "\"a\"@{\"f\" = {\"x\" = 1}} = 1\n\"b\" = ~>[\"a\"].@.[\"f\"].[\"x\"]\n",
+    "tree": [1,null,[
+      [4,"a",null,null,[[5,"f",[6,null,null,null,[],[[5,"x",[6,null,null,[8,"1"],[],[]]]]]]],[8,"1"]],
+      [4,"b",null,null,[],[27,"pointer",[[28,"a"],[47,"f"],[28,"x"]]]]
+    ]]
+  },
+  {
+    "id": "typed-positions",
+    "source": "a=[!none,!\"foo\",true,false,|symbol|,1.2]\nb=(:number=2,:string=\"str\")",
+    "rendered": "\"a\" = [!none, !\"foo\", true, false, |symbol|, 1.2]\n\"b\" = (:number = 2, :string = \"str\")\n",
+    "tree": [1,null,[
+      [4,"a",null,null,[],[24,[[11,"reserved","none"],[11,"reason","foo"],[14,"true"],[14,"false"],[48,"symbol"],[8,"1.2"]]]],
+      [4,"b",null,null,[],[25,[[7,null,"number",[],[8,"2"]],[7,null,"string",[],[12,"str"]]]]]
+    ]]
+  },
+  {
+    "id": "binary-address",
+    "source": "a:embed=&_w==\nb:base64=&AQI=\nc:inline=&AQI=\ns=$.a",
+    "rendered": "\"a\":embed = &_w==\n\"b\":base64 = &AQI=\n\"c\":inline = &AQI=\n\"s\" = $.a\n",
+    "tree": [1,null,[
+      [4,"a",null,"embed",[],[51,"ff"]],
+      [4,"b",null,"base64",[],[49,"0102"]],
+      [4,"c",null,"inline",[],[50,"0102"]],
+      [4,"s",null,null,[],[22,[31,"absolute",[[32,"a",false]],null,true,"$.a"],"$.a","$.a"]]
+    ]]
+  },
+  {
+    "id": "unicode",
+    "source": "\"a.b\"=\"hi\\n世界🌊\"\nseparator=^---\nhex=#ab",
+    "rendered": "\"a.b\" = \"hi\\u{a}世界🌊\"\n\"separator\" = ^---\n\"hex\" = #ab\n",
+    "tree": [1,null,[
+      [4,"a.b",null,null,[],[12,"hi\n世界🌊"]],
+      [4,"separator",null,null,[],[16,"^---"]],
+      [4,"hex",null,null,[],[15,"#ab"]]
+    ]]
+  },
+  {
+    "id": "intrinsic-nodes",
+    "source": "aeon:header={<tag(\"abc\")>}\na@{<tag()>}=1",
+    "rendered": "aeon:header = {<\"tag\"(\"abc\")>}\n\"a\"@{<\"tag\"()>} = 1\n",
+    "tree": [1,[2,[[3,"tag",[23,"tag",null,[],null,[[12,"abc"]]]]]],[
+      [4,"a",null,null,[[5,"tag",[6,null,null,[23,"tag",null,[],null,[]],[],[]]]],[8,"1"]]
+    ]]
+  },
+  {
+    "id": "numeric-spelling",
+    "source": "a=1.00",
+    "rendered": "\"a\" = 1.00\n",
+    "tree": [1,null,[[4,"a",null,null,[],[8,"1.00"]]]],
+    "aesError": "lossy"
+  },
+  {
+    "id": "empty-header",
+    "source": "aeon:header={}\nx=42",
+    "rendered": "aeon:header = {}\n\"x\" = 42\n",
+    "tree": [1,[2,[]],[[4,"x",null,null,[],[8,"42"]]]],
+    "aesError": "lossy"
+  },
+  {
+    "id": "trimtick",
+    "source": "a:trimtick=>`hello`",
+    "rendered": "\"a\":trimtick = >`hello`\n",
+    "tree": [1,null,[[4,"a",null,"trimtick",[],[30,"hello"]]]],
+    "aesError": "aeon"
+  },
+  {
+    "id": "empty-node-block",
+    "source": "<tag@{}()>",
+    "rendered": "<\"tag\"@{}()>\n",
+    "tree": [1,null,[[4,"tag",null,null,[],[23,"tag",null,[[]],null,[]]]]],
+    "aesError": "lossy"
+  }
+]

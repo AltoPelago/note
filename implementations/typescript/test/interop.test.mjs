@@ -8,12 +8,7 @@ const read = ext => readFileSync('../../conformance/interop/example.' + ext, 'ut
 const aeon = read('aeon');
 const telex = read('telex');
 const film = Buffer.from(read('film.hex').trim(), 'hex');
-const tree = [1, [2, [[3, 'version', [12, '1']]]], [
-  [4, 'answer', 'id', 'number', [[5, 'unit', [6, null, null, [12, 'm'], [], []]]], [8, '42']],
-  [4, 'item', null, null, [], [23, 'item', null, [], null, [[12, 'café'], [14, 'true']]]],
-  [4, 'copy', null, null, [], [27, 'pointer', [[28, 'item'], [29, '0']]]],
-  [4, 'data', null, 'base64', [], [49, '0102']]],
-];
+const tree = JSON.parse(read('tree.json'));
 
 for (const [format, load] of [
   ['AEON', () => Note.fromAeon(aeon)],

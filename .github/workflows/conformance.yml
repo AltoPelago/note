@@ -88,6 +88,12 @@ jobs:
       - run: npm run test:browser
       - run: node ../../playground/build.mjs
       - run: npm run test:playground
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - run: python -m pip install maturin==1.16.0
+      - name: Qualify cross-runtime and adapter exchanges
+        run: node ../../conformance/qualification/run.mjs
       - name: Package the tested playground
         if: github.repository == 'AltoPelago/note' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
