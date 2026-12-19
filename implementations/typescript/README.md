@@ -66,3 +66,17 @@ the complete positional size. A newly created tree has no file until
 encoded. Budgets apply per operation and remain on the handle for writes.
 They do not bound total memory across documents, caller inputs, temporary
 copies or exported snapshots.
+
+## Interchange
+
+After `await init()`, call `Note.fromAeon(text, limits?)`,
+`Note.fromTelex(text, limits?)` or `Note.fromFilm(bytes, limits?)`.
+Each returns an owned document with the performance profile. Dispose of
+it like a decoded file. `doc.toAeon()` and `doc.toTelex()` return strings.
+`doc.toFilm()` returns a fresh Uint8Array. Run `node examples/interchange.ts`
+after building.
+
+The [interchange draft](../../specifications/interoperability.md) defines
+a restricted subset with a 1 MiB cap. `fileBytes` still governs .note files
+only. Handle `NoteError` on both import and export. Conversion codes include
+`aeon`, `telex`, `film`, `unsupported`, `lossy` and `limit`.

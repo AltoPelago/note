@@ -46,6 +46,11 @@ try {
       }
       doc.dispose();
     }
+    const source = Note.fromAeon('answer:number = 42');
+    const text = Note.fromTelex(source.toTelex());
+    const binary = Note.fromFilm(text.toFilm());
+    if (!binary.equals(source) || binary.toAeon() !== source.toAeon()) throw Error('interop');
+    for (const doc of [source, text, binary]) doc.dispose();
     return { outputs, invalid };
   }, cases);
   assert.ok(totals.outputs > 0 && totals.invalid > 0);

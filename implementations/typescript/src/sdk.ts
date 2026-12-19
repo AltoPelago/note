@@ -75,6 +75,17 @@ export function decodeWire(bytes: Uint8Array, options: Limits = {}): {
   return { profile: bytes[12] === 1 ? 'performance' : 'compact', tree };
 }
 
+const interchangeBytes = 1 << 20;
+
+function sourceLimits(text: string, options: Limits): Uint32Array {
+  const limits = budgets(options);
+  if (typeof text !== 'string') throw new NoteError('shape');
+  if (text.length > interchangeBytes) throw new NoteError('limit');
+  // Reject unpaired surrogates before the UTF-8 encoder can substitute U+FFFD.
+  if (/[\uD800-\uDFFF]/u.test(text)) throw new NoteError('utf8');
+  return limits;
+}
+
 /** Owns a retained Rust document. Call dispose() when finished. */
 export class Note {
   #handle?: Handle;
@@ -90,6 +101,35 @@ export class Note {
   static fromTree(tree: DocumentTree, options: Limits = {}): Note {
     const limits = budgets(options);
     return new Note(invoke(() => Handle.create(tree, limits)));
+  }
+
+  static fromAeon(text: string, options: Limits = {}): Note {
+    const limits = sourceLimits(text, options);
+    return new Note(invoke(() => Handle.from_aeon(text, limits)));
+  }
+
+  static fromTelex(text: string, options: Limits = {}): Note {
+    const limits = sourceLimits(text, options);
+    return new Note(invoke(() => Handle.from_telex(text, limits)));
+  }
+
+  static fromFilm(bytes: Uint8Array, options: Limits = {}): Note {
+    const limits = budgets(options);
+    if (typedArrayTag.call(bytes) !== 'Uint8Array') throw new NoteError('shape');
+    if (bytes.byteLength > interchangeBytes) throw new NoteError('limit');
+    return new Note(invoke(() => Handle.from_film(bytes, limits)));
+  }
+
+  toAeon(): string {
+    return invoke(() => this.#live().to_aeon());
+  }
+
+  toTelex(): string {
+    return invoke(() => this.#live().to_telex());
+  }
+
+  toFilm(): Uint8Array {
+    return invoke(() => this.#live().to_film());
   }
 
   #live(): Handle {

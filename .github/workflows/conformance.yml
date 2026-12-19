@@ -26,6 +26,18 @@ jobs:
       - run: cargo +stable clippy --locked --all-targets -- -D warnings
       - run: cargo +stable test --locked
       - run: cargo +stable run --locked --example roundtrip
+  interchange:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: implementations/interop
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update
+      - run: cargo +stable fmt --check
+      - run: cargo +stable clippy --locked --all-targets -- -D warnings
+      - run: cargo +stable test --locked
+      - run: cargo +stable run --locked --example interchange
   sdk:
     runs-on: ubuntu-latest
     defaults:
@@ -43,4 +55,5 @@ jobs:
       - run: cargo install wasm-bindgen-cli --locked --version 0.2.130 --debug
       - run: npm ci
       - run: npm test
+      - run: node examples/interchange.ts
       - run: npm run test:browser
