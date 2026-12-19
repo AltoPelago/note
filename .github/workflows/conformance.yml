@@ -26,3 +26,21 @@ jobs:
       - run: cargo +stable clippy --locked --all-targets -- -D warnings
       - run: cargo +stable test --locked
       - run: cargo +stable run --locked --example roundtrip
+  sdk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: implementations/typescript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo fmt --manifest-path ../wasm/Cargo.toml --check
+      - run: cargo clippy --manifest-path ../wasm/Cargo.toml --target wasm32-unknown-unknown --locked -- -D warnings
+      - run: cargo install wasm-bindgen-cli --locked --version 0.2.130 --debug
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:browser
