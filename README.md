@@ -41,9 +41,17 @@ Rust codec in Node and browsers. It reads and writes files, constructs
 documents from positional trees and retains them in WASM until disposal.
 See the [example](implementations/typescript/examples/roundtrip.ts).
 
+## Interoperability
+
+The [Rust adapters](implementations/interop) and TypeScript SDK import and
+export AEON source, Telex text and Film bytes. See the [supported subset and
+limits](specifications/interoperability.md) and the [TypeScript example](implementations/typescript/examples/interchange.ts).
+From `implementations/interop` run `cargo test --locked` and
+`cargo run --locked --example interchange`.
+
 ## Roadmap
 
-- Add bidirectional AEON, Telex and Film adapters, examples and a playground.
+- Add a playground.
 - Add cross-runtime and adapter qualification before freezing the standard. Python bindings can follow.
 
 The wire draft adapts the MIT-licensed BAEON v0.1 positional format and

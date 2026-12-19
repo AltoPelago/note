@@ -1,0 +1,253 @@
+use super::*;
+use aeon_core::{CompileToTelexOptions, ExportTelexOptions, SansaSelector as S};
+use aes_telex::{
+    self as aes, AEON_DOCUMENT_PROJECTION, COMPLETE_AES_PROFILE, TelexLimits, TelexRecord, film,
+};
+use render::{metadata, name, quote};
+
+fn budget() -> TelexLimits {
+    TelexLimits {
+        max_input_bytes: MAX_BYTES,
+        max_events: 8192,
+        max_path_depth: 48,
+        max_value_nesting_depth: 24,
+        max_decoded_payload_bytes: MAX_BYTES,
+        ..Default::default()
+    }
+}
+fn project(input: &str, headers: bool) -> Result<String> {
+    let result = aeon_core::compile_to_telex(
+        input,
+        CompileToTelexOptions {
+            compile: options(),
+            telex: ExportTelexOptions {
+                include_headers: headers,
+                limits: budget(),
+                ..Default::default()
+            },
+        },
+    );
+    let text = result.telex.ok_or(Error::Unsupported)?;
+    bounded(text.len())?;
+    Ok(text)
+}
+
+pub fn to_telex(root: &Record, limits: Limits) -> Result<String> {
+    let text = project(&to_aeon(root, limits)?, root.fields[0] != F::Absent)?;
+    if from_telex(&text, limits)? != *root {
+        return Err(Error::Lossy);
+    }
+    Ok(text)
+}
+pub fn to_film(root: &Record, limits: Limits) -> Result<Vec<u8>> {
+    let text = to_telex(root, limits)?;
+    let bytes = film::telex_to_film(&text, &[]).map_err(|_| Error::Film)?;
+    bounded(bytes.len())?;
+    Ok(bytes)
+}
+pub fn from_film(input: &[u8], limits: Limits) -> Result<Record> {
+    bounded(input.len())?;
+    let stream = film::decode_film_with_limits(
+        input,
+        &[],
+        &film::FilmLimits {
+            max_input_bytes: MAX_BYTES,
+            max_record_bytes: MAX_BYTES,
+            max_field_bytes: MAX_BYTES,
+            max_buffered_bytes: MAX_BYTES,
+        },
+        &budget(),
+    )
+    .map_err(|_| Error::Film)?;
+    reconstruct(
+        &stream.records,
+        &stream.profile,
+        stream.projection.as_deref(),
+        limits,
+    )
+}
+pub fn from_telex(input: &str, limits: Limits) -> Result<Record> {
+    bounded(input.len())?;
+    let stream = aes::parse_telex_with_limits(input, &budget()).map_err(|_| Error::Telex)?;
+    reconstruct(
+        &stream.records,
+        &stream.profile,
+        stream.projection.as_deref(),
+        limits,
+    )
+}
+
+// Consume complete event trees in document order. Reprojection below verifies
+// every address, index, tag, metadata field, scalar and record position.
+fn reconstruct(
+    records: &[TelexRecord],
+    profile: &str,
+    projection: Option<&str>,
+    limits: Limits,
+) -> Result<Record> {
+    if profile != COMPLETE_AES_PROFILE || projection.is_some_and(|p| p != AEON_DOCUMENT_PROJECTION)
+    {
+        return Err(Error::Unsupported);
+    }
+    if !aes::validate_telex_records_with_projection_and_limits(
+        records,
+        profile,
+        projection,
+        &[],
+        &budget(),
+    )
+    .valid
+    {
+        return Err(Error::Telex);
+    }
+    let mut events = Vec::new();
+    for r in records {
+        if r.fields().iter().any(|(k, _)| {
+            !matches!(
+                k.as_str(),
+                "path" | "header" | "kind" | "tag" | "value" | "identity" | "datatype"
+            )
+        }) {
+            return Err(Error::Unsupported);
+        }
+        let header = r.contains("header");
+        let path = r
+            .get(if header { "header" } else { "path" })
+            .ok_or(Error::Telex)?;
+        let parsed = aeon_core::parse_sansa_address(path).map_err(|_| Error::Unsupported)?;
+        let depth = parsed
+            .selectors
+            .iter()
+            .filter(|s| !matches!(s, S::AttributeSpace))
+            .count();
+        let attr = parsed.selectors.iter().rev().nth(1) == Some(&S::AttributeSpace);
+        let key = match parsed.selectors.last() {
+            Some(S::Member { name, .. }) => Some(if header && depth == 1 {
+                name.strip_prefix("aeon:")
+                    .ok_or(Error::Unsupported)?
+                    .to_owned()
+            } else {
+                name.clone()
+            }),
+            Some(S::Position { .. }) => None,
+            _ => return Err(Error::Unsupported),
+        };
+        events.push(Event {
+            header,
+            key,
+            depth,
+            attr,
+            r,
+        });
+    }
+    let mut iter = events.iter().peekable();
+    let mut header = vec![];
+    let mut body = vec![];
+    while let Some(next) = iter.peek() {
+        if next.depth != 1 || next.attr {
+            return Err(Error::Unsupported);
+        }
+        if next.header {
+            header.push(emit(&mut iter)?);
+        } else {
+            body.push(emit(&mut iter)?);
+        }
+    }
+    let mut source = String::new();
+    if !header.is_empty() {
+        source = format!("aeon:header = {{{}}}\n", header.join(", "));
+    }
+    source.push_str(&body.join("\n"));
+    bounded(source.len())?;
+    let tree = from_aeon(&source, limits)?;
+    let canonical =
+        aes::encode_telex_with_projection_and_limits(records, None, projection, &budget())
+            .map_err(|_| Error::Telex)?;
+    if project(&to_aeon(&tree, limits)?, projection.is_some())? != canonical {
+        return Err(Error::Lossy);
+    }
+    Ok(tree)
+}
+
+struct Event<'a> {
+    header: bool,
+    key: Option<String>,
+    depth: usize,
+    attr: bool,
+    r: &'a TelexRecord,
+}
+fn emit(iter: &mut std::iter::Peekable<std::slice::Iter<'_, Event<'_>>>) -> Result<String> {
+    let event = iter.next().ok_or(Error::Telex)?;
+    if event.depth > 24 {
+        return Err(Error::Limit);
+    }
+    let r = event.r;
+    let mut attributes = vec![];
+    let mut children = vec![];
+    while let Some(next) = iter.peek() {
+        if next.depth <= event.depth {
+            break;
+        }
+        if next.depth != event.depth + 1 {
+            return Err(Error::Unsupported);
+        }
+        if next.attr {
+            attributes.push(emit(iter)?);
+        } else {
+            children.push(emit(iter)?);
+        }
+    }
+    let attrs = if attributes.is_empty() {
+        String::new()
+    } else {
+        format!("@{{{}}}", attributes.join(", "))
+    };
+    let dt = r.datatype().map(aes::format_datatype_descriptor);
+    let meta = metadata(r.get("identity"), &attrs, dt.as_deref());
+    let kind = r.get("kind").ok_or(Error::Telex)?;
+    let key = event.key.as_deref().map(name).unwrap_or_default();
+    let v = r.get("value").unwrap_or_default();
+    let joined = children.join(", ");
+    let rhs = match kind {
+        "NodeLiteral" => {
+            return Ok(format!(
+                "<{}{meta}({joined})>",
+                name(r.get("tag").ok_or(Error::Telex)?)
+            ));
+        }
+        "TupleLiteral" => format!("({joined})"),
+        "ListNode" => format!("[{joined}]"),
+        "ObjectNode" => format!("{{{joined}}}"),
+        "StringLiteral" => name(v),
+        "SymbolicLiteral" => quote(v, '|'),
+        "NullLiteral" => match v {
+            "none" | "notSet" | "notApplicable" | "tombstone" => format!("!{v}"),
+            _ => format!("!{}", name(v)),
+        },
+        "HexLiteral" => format!("#{v}"),
+        "EncodingLiteral" => format!("&{v}"),
+        "RadixLiteral" => format!("%{v}"),
+        "SeparatorLiteral" => format!("^{v}"),
+        "PointerReference" | "CloneReference" => format!(
+            "{}{}",
+            if kind == "CloneReference" { "~" } else { "~>" },
+            v.strip_prefix("$.").ok_or(Error::Unsupported)?
+        ),
+        "NumberLiteral"
+        | "InfinityLiteral"
+        | "NaNLiteral"
+        | "ToggleLiteral"
+        | "BooleanLiteral"
+        | "DateLiteral"
+        | "TimeLiteral"
+        | "DateTimeLiteral"
+        | "WTCDateTimeLiteral"
+        | "SansaAddressLiteral" => v.into(),
+        _ => return Err(Error::Unsupported),
+    };
+    if key.is_empty() && meta.is_empty() {
+        Ok(rhs)
+    } else {
+        Ok(format!("{key}{meta} = {rhs}"))
+    }
+}

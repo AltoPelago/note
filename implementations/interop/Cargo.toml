@@ -1,0 +1,15 @@
+[package]
+name = "note-interop"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+note-core = { path = "../rust" }
+aeon-core = { package = "altopelago-aeon-core", version = "=0.19.0" }
+aes-telex = { package = "altopelago-aes-telex", version = "=0.4.1" }
+base64 = "0.22.1"
+
+[lints.rust]
+unsafe_code = "forbid"

@@ -28,6 +28,23 @@ fn profile(p: u8) -> Result<Profile, JsValue> {
     }
 }
 
+fn interchange(e: note_interop::Error) -> JsValue {
+    match e {
+        note_interop::Error::Note(inner) => error(inner),
+        _ => JsValue::from_str(&format!("{e:?}").to_ascii_lowercase()),
+    }
+}
+
+fn imported(root: Result<Record, note_interop::Error>, limits: Limits) -> Result<Handle, JsValue> {
+    Ok(Handle {
+        doc: Document {
+            profile: Profile::Performance,
+            root: root.map_err(interchange)?,
+        },
+        limits,
+    })
+}
+
 #[wasm_bindgen]
 pub struct Handle {
     doc: Document,
@@ -63,6 +80,33 @@ impl Handle {
             },
             limits,
         })
+    }
+
+    pub fn from_aeon(input: &str, budgets: &[u32]) -> Result<Handle, JsValue> {
+        let limits = limits(budgets)?;
+        imported(note_interop::from_aeon(input, limits), limits)
+    }
+
+    pub fn to_aeon(&self) -> Result<String, JsValue> {
+        note_interop::to_aeon(&self.doc.root, self.limits).map_err(interchange)
+    }
+
+    pub fn from_telex(input: &str, budgets: &[u32]) -> Result<Handle, JsValue> {
+        let limits = limits(budgets)?;
+        imported(note_interop::from_telex(input, limits), limits)
+    }
+
+    pub fn to_telex(&self) -> Result<String, JsValue> {
+        note_interop::to_telex(&self.doc.root, self.limits).map_err(interchange)
+    }
+
+    pub fn from_film(input: &[u8], budgets: &[u32]) -> Result<Handle, JsValue> {
+        let limits = limits(budgets)?;
+        imported(note_interop::from_film(input, limits), limits)
+    }
+
+    pub fn to_film(&self) -> Result<Vec<u8>, JsValue> {
+        note_interop::to_film(&self.doc.root, self.limits).map_err(interchange)
     }
 
     pub fn profile(&self) -> u8 {
