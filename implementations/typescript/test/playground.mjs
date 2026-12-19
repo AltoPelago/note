@@ -1,19 +1,39 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { lstat, readdir, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { Note, init } from '@altopelago/note';
 import { chromium } from 'playwright-core';
 
 const fixture = ext => readFile('../../conformance/interop/example.' + ext);
+// Verify the whole Pages artifact, including files the browser never requests.
+const dist = '../../playground/dist';
+const expected = ['index.html', 'app.js', 'worker.js', 'style.css', 'sdk/browser.js',
+  'sdk/sdk.js', 'sdk/wasm/note.js', 'sdk/wasm/note_bg.wasm'];
+const files = [];
+assert.ok((await lstat(dist)).isDirectory());
+async function inventory(prefix = '') {
+  for (const entry of await readdir(dist + '/' + prefix, { withFileTypes: true })) {
+    const path = prefix + entry.name;
+    if (entry.isDirectory()) {
+      assert.ok(expected.some(file => file.startsWith(path + '/')), 'Unexpected directory: ' + path);
+      await inventory(path + '/');
+    } else {
+      assert.ok(entry.isFile(), 'Unexpected playground entry: ' + path);
+      files.push(path);
+    }
+  }
+}
+await inventory();
+assert.deepEqual(files.sort(), expected.sort());
 const assets = new Map();
-for (const path of ['index.html', 'app.js', 'worker.js', 'style.css', 'sdk/browser.js',
-  'sdk/sdk.js', 'sdk/wasm/note.js', 'sdk/wasm/note_bg.wasm']) {
-  assets.set('/note/' + path, await readFile('../../playground/dist/' + path));
+for (const path of expected) {
+  assets.set('/note/' + path, await readFile(dist + '/' + path));
 }
 const server = createServer((req, res) => {
-  const data = assets.get(req.url);
+  const url = req.url === '/note/' ? '/note/index.html' : req.url;
+  const data = assets.get(url);
   if (!data) return res.writeHead(404).end();
-  const ext = req.url.split('.').pop();
+  const ext = url.split('.').pop();
   res.setHeader('Content-Type', { js: 'text/javascript', html: 'text/html', css: 'text/css',
     wasm: 'application/wasm' }[ext]);
   res.end(data);
@@ -39,7 +59,7 @@ try {
     assert.equal(file.suggestedFilename(), 'document.' + ext);
     return readFile(await file.path());
   }
-  await page.goto(origin + '/note/index.html');
+  await page.goto(origin + '/note/');
   await ready();
   assert.equal(await page.textContent('#magic'), '4e 4f 54 45 0d 0a 1a 89');
   const aeon = await fixture('aeon');

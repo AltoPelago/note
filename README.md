@@ -5,7 +5,9 @@ preserve the same ordered records, including the header, types, attributes,
 references and literal families. A reader can open the file without replaying
 an AES stream. Source layout and comments are outside this contract.
 
-Try the [browser playground](playground/README.md) to edit, inspect and convert files locally.
+[Open the Note playground](https://altopelago.github.io/note/) to edit, inspect
+and convert files in your browser. Documents stay on your device.
+You can also [run it locally](playground/README.md#run-locally).
 
 Start with the [wire draft](specifications/note.md), [document semantics](specifications/document.md)
 and [wire vectors](conformance/vectors.json). Run the tests from the
