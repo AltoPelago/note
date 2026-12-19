@@ -19,6 +19,8 @@
     "wasm": "cargo build --manifest-path ../wasm/Cargo.toml --target wasm32-unknown-unknown --release --locked --target-dir ../wasm/target && wasm-bindgen --target web --out-dir dist/wasm --out-name note ../wasm/target/wasm32-unknown-unknown/release/note_wasm.wasm",
     "build": "npm run wasm && tsc -p tsconfig.json",
     "test": "npm run build && tsc -p tsconfig.example.json && node --test test/*.test.mjs",
+    "playground": "npm run build && node ../../playground/build.mjs",
+    "test:playground": "node test/playground.mjs",
     "test:browser": "node test/browser.mjs"
   },
   "devDependencies": {

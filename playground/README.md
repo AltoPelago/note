@@ -1,0 +1,51 @@
+# Note playground
+
+Edit AEON or Telex, paste Note or Film as hex, or open a local file with
+one of those four extensions. Choose an output to convert. **Copy** uses
+text or hexadecimal bytes. **Download** saves the full output, including
+raw bytes for Note and Film. Tree is the SDK's positional JSON snapshot.
+The numeric precision example demonstrates a refused lossy AES export.
+
+The inspector describes a newly encoded Note file for the selected output
+profile, even when viewing another format. A profile marked N/A could not be encoded. Its envelope fields stay blank
+when selected, and other outputs remain independent. The input status shows the
+original profile for opened Note files. The payload size excludes the
+48-byte envelope and directory. Rewriting omits unknown optional sections.
+Source layout and comments are outside document equality.
+
+## Run locally
+
+Use the [SDK build prerequisites](../implementations/typescript/README.md),
+including the matching wasm-bindgen CLI. From the repository root run
+
+```sh
+cd implementations/typescript
+npm ci
+npm run playground
+python3 -m http.server 8765 --bind 127.0.0.1 --directory ../../playground/dist
+```
+
+Visit [localhost](http://127.0.0.1:8765/). The generated
+`playground/dist/` directory is static and works under a URL prefix.
+Serve JavaScript modules and WASM with their correct MIME types over
+localhost or HTTPS. Clipboard permissions may be required. The playground
+uses a fresh module worker for each conversion and makes no document
+uploads. Edits live in memory. Reset restores the first input example
+and keeps the selected output and profile.
+
+After building, run `npm run test:playground` from the SDK directory with
+Chrome installed or set `CHROME_PATH` to a Chromium executable. The test
+serves the build on a temporary loopback port and checks browser downloads
+against the shared conformance examples.
+
+## Limits
+
+Inputs are limited to 64 KiB of UTF-8 or decoded binary, with at most
+262,144 characters in the hex editor. Text files must be valid UTF-8.
+Editing normalizes line endings to LF. The playground applies 8,192
+records, 16,384 list items, 1 MiB each for Note file and payload, the
+[SDK conversion limits](../specifications/interoperability.md) and a
+10-second worker timeout. Larger inputs or outputs may fail. Text previews
+show at most 32,768 UTF-16 code units and binary previews 4,096 bytes.
+Copy and download include the entire result. The input limit may be smaller
+than a generated file.

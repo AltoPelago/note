@@ -5,6 +5,8 @@ preserve the same ordered records, including the header, types, attributes,
 references and literal families. A reader can open the file without replaying
 an AES stream. Source layout and comments are outside this contract.
 
+Try the [browser playground](playground/README.md) to edit, inspect and convert files locally.
+
 Start with the [wire draft](specifications/note.md), [document semantics](specifications/document.md)
 and [wire vectors](conformance/vectors.json). Run the tests from the
 repository root with Node.js 22 or 24 and no dependencies.
@@ -51,7 +53,6 @@ From `implementations/interop` run `cargo test --locked` and
 
 ## Roadmap
 
-- Add a playground.
 - Add cross-runtime and adapter qualification before freezing the standard. Python bindings can follow.
 
 The wire draft adapts the MIT-licensed BAEON v0.1 positional format and
