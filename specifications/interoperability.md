@@ -40,7 +40,12 @@ The [SDK](../implementations/typescript/README.md) uses the same code.
 
 Each external input, generated source or transport and retained positional
 payload is limited to 1 MiB. Provider checks include 8,192 events, value
-nesting 24 and path depth 48. Further provider grammar and resource limits
+nesting 24 and path depth 48. Before compiler path expansion, limit source
+to 32,768 lexer tokens and a conservative work estimate of 8,388,608.
+Multiply token count by 32 plus the sum of the 48 largest candidate name
+lengths in UTF-8 bytes (identifiers and potential quoted keys or tags).
+This can reject otherwise valid wide documents even when the large names
+are unrelated. Further provider grammar and resource limits
 apply. Caller record, list, depth and payload budgets apply to Note validation.
 File size applies when reading or writing a .note file. These are per-operation
 admission checks, not a total memory or execution time guarantee. Parsing,

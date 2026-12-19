@@ -59,3 +59,27 @@ test('limits apply independently to interchange and file writes', () => {
   assert.match(doc.toAeon(), /🌏/);
   doc.dispose();
 });
+
+test('node attributes and header tags retain their context', () => {
+  for (const text of ['a@{<tag()>}=1', 'aeon:header={<tag()>}', '<tag@{}()>']) {
+    const doc = Note.fromAeon(text);
+    const copy = Note.fromAeon(doc.toAeon());
+    assert.ok(copy.equals(doc));
+    copy.dispose();
+    if (text.includes('@{}')) {
+      assert.throws(() => doc.toFilm(), { code: 'lossy' });
+    } else {
+      const filmDoc = Note.fromFilm(doc.toFilm());
+      assert.ok(filmDoc.equals(doc));
+      filmDoc.dispose();
+    }
+    doc.dispose();
+  }
+});
+
+test('refuse high path expansion under long keys', () => {
+  const prefix = ('"' + '中'.repeat(1000) + '"={').repeat(8);
+  const list = '[' + '0,'.repeat(127) + '0]';
+  const text = prefix + 'a=' + list + ',b=' + list + '}'.repeat(8);
+  assert.throws(() => Note.fromAeon(text), { code: 'limit' });
+});

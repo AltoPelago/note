@@ -72,6 +72,13 @@ fn attrs(a: &F) -> Result<String> {
 }
 fn attribute(r: &Record) -> Result<String> {
     let f = &record(&r.fields[1]).fields;
+    if let F::Node(child) = &f[2]
+        && child.tag == Tag::Node
+    {
+        // A node declares its own attribute key. The full tree check also
+        // rejects mismatched keys and unrepresentable outer metadata.
+        return value(child);
+    }
     let meta = metadata(optional(&f[0]), &attrs(&f[3])?, optional(&f[1]));
     let rhs = if f[2] == F::Absent {
         format!("{{{}}}", join(&f[4], attribute)?)
@@ -125,7 +132,7 @@ fn value(v: &Record) -> Result<String> {
         Tag::Node => {
             let mut blocks = String::new();
             for block in items(&f[2]) {
-                blocks.push_str(&attrs(block)?);
+                write!(blocks, "@{{{}}}", join(block, attribute)?).unwrap();
             }
             let meta = metadata(optional(&f[1]), &blocks, optional(&f[3]));
             format!("<{}{meta}({})>", name(text(&f[0])), join(&f[4], value)?)

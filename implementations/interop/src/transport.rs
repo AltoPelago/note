@@ -210,10 +210,14 @@ fn emit(iter: &mut std::iter::Peekable<std::slice::Iter<'_, Event<'_>>>) -> Resu
     let joined = children.join(", ");
     let rhs = match kind {
         "NodeLiteral" => {
-            return Ok(format!(
-                "<{}{meta}({joined})>",
-                name(r.get("tag").ok_or(Error::Telex)?)
-            ));
+            let tag = r.get("tag").ok_or(Error::Telex)?;
+            // The compiler qualifies top-level header tags as well as paths.
+            let tag = if event.header && event.depth == 1 {
+                tag.strip_prefix("aeon:").ok_or(Error::Unsupported)?
+            } else {
+                tag
+            };
+            return Ok(format!("<{}{meta}({joined})>", name(tag)));
         }
         "TupleLiteral" => format!("({joined})"),
         "ListNode" => format!("[{joined}]"),

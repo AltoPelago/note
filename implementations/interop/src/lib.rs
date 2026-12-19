@@ -62,9 +62,46 @@ fn check(root: &Record, mut limits: Limits) -> Result<()> {
     Ok(())
 }
 
+// Both compile and parse_document materialize full paths before enforcing
+// their event limits. Bound potential fan-out using the provider lexer first.
+// Count even punctuation and take the widest possible set of ancestor names,
+// without needing to duplicate the parser or predict actual descendant counts.
+fn check_expansion(input: &str) -> Result<()> {
+    use aeon_core::TokenKind::*;
+    let lexed = aeon_core::tokenize(input, Default::default());
+    if !lexed.errors.is_empty() {
+        return Err(Error::Aeon);
+    }
+    let tokens = &lexed.tokens;
+    if tokens.len() > 32768 {
+        return Err(Error::Limit);
+    }
+    let mut widths = Vec::new();
+    for (i, token) in tokens.iter().enumerate() {
+        // Skip large literal strings that cannot name a binding or node.
+        if token.kind == Identifier
+            || (token.kind == String
+                && ((i > 0 && tokens[i - 1].kind == LeftAngle)
+                    || matches!(
+                        tokens.get(i + 1).map(|t| t.kind),
+                        Some(Equals | At | Colon | StructuralIdentity)
+                    )))
+        {
+            widths.push(token.text.len());
+        }
+    }
+    widths.sort_unstable_by(|a, b| b.cmp(a));
+    let width = 32 + widths.iter().take(48).sum::<usize>();
+    if tokens.len() > (8 << 20) / width {
+        return Err(Error::Limit);
+    }
+    Ok(())
+}
+
 /// Compile AEON and retain its ordered, unflattened document.
 pub fn from_aeon(input: &str, limits: Limits) -> Result<Record> {
     bounded(input.len())?;
+    check_expansion(input)?;
     let options = options();
     if !aeon_core::compile(input, options.clone()).errors.is_empty() {
         return Err(Error::Aeon);

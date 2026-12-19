@@ -96,3 +96,48 @@ fn limits() {
         Err(Error::Limit)
     );
 }
+
+#[test]
+fn intrinsic_nodes_and_empty_blocks() {
+    let l = Limits::default();
+    for s in [
+        r#"a@{<tag()>}=1"#,
+        r#"a@{nested={<tag()>}}=1"#,
+        r#"a@{<tag\id\("abc")>}=1"#,
+        r#"aeon:header={<tag("abc")>}"#,
+        r#"aeon:header={nested={<tag()>}}"#,
+    ] {
+        let tree = from_aeon(s, l).unwrap();
+        assert_eq!(from_aeon(&to_aeon(&tree, l).unwrap(), l).unwrap(), tree);
+        let text = aeon_core::compile_to_telex(
+            s,
+            aeon_core::CompileToTelexOptions {
+                telex: aeon_core::ExportTelexOptions {
+                    include_headers: s.starts_with("aeon:"),
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+        )
+        .telex
+        .unwrap();
+        assert_eq!(from_telex(&text, l).unwrap(), tree);
+        assert_eq!(to_telex(&tree, l).unwrap(), text);
+        assert_eq!(from_film(&to_film(&tree, l).unwrap(), l).unwrap(), tree);
+    }
+    let tree = from_aeon("<tag@{}()>", l).unwrap();
+    assert_ne!(tree, from_aeon("<tag()>", l).unwrap());
+    assert_eq!(from_aeon(&to_aeon(&tree, l).unwrap(), l).unwrap(), tree);
+    assert_eq!(to_telex(&tree, l), Err(Error::Lossy));
+}
+
+#[test]
+fn expansion_guard() {
+    let l = Limits::default();
+    let prefix = format!("\"{}\"={{", "中".repeat(1000)).repeat(8);
+    let values = "0,".repeat(127) + "0";
+    let s = format!("{prefix}a=[{values}],b=[{values}]{}", "}".repeat(8));
+    assert_eq!(from_aeon(&s, l), Err(Error::Limit));
+    assert!(from_aeon(&format!("a=[{values}],b=[{values}]"), l).is_ok());
+    assert!(from_aeon(&format!("{prefix}a=[0]{}", "}".repeat(8)), l).is_ok());
+}
