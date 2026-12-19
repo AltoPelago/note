@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { anchors, archive, checkPackages, checkReadme, checkReleases, checkSite, site } from './checks.mjs';
+import { anchors, archive, checkPackages, checkReadme, checkReleases, checkSite, checkStandalone, site } from './checks.mjs';
 
 test('README destinations belong to the right labels', async () => {
   const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
@@ -36,6 +36,31 @@ test('retry the entire snapshot if a CDN edge still serves an old asset', async 
   }, 0);
   assert.deepEqual(requests, [site, site + 'worker.js', site, site + 'worker.js']);
   await assert.rejects(checkSite(assets, async () => Buffer.from('old'), 0), /differs from artifact/);
+});
+
+test('standalone verification uses tracked sources and checks every generated asset', async () => {
+  const files = new Map();
+  for (const file of ['index.html', 'style.css', 'app.js', 'worker.js']) {
+    files.set(site + file, await readFile(new URL(file, import.meta.url)));
+  }
+  files.set(site, files.get(site + 'index.html'));
+  for (const file of ['sdk/browser.js', 'sdk/sdk.js', 'sdk/wasm/note.js']) {
+    files.set(site + file, Buffer.from('export {};'));
+  }
+  const wasm = site + 'sdk/wasm/note_bg.wasm';
+  files.set(wasm, Buffer.from('0061736d01000000', 'hex'));
+  const seen = new Set();
+  await checkStandalone(async url => {
+    seen.add(url);
+    return files.get(url);
+  }, 0);
+  assert.deepEqual(seen, new Set(files.keys()));
+
+  for (const [bad, message] of [[site, /differs from artifact/], [site + 'worker.js', /differs from artifact/],
+    [site + 'sdk/browser.js', /Missing JavaScript/], [wasm, /Invalid WASM/]]) {
+    await assert.rejects(checkStandalone(async url =>
+      url === bad ? Buffer.from('<html>missing</html>') : files.get(url), 0), message);
+  }
 });
 
 test('reject a different Latest release, moved tag or missing release links', async () => {
