@@ -2,11 +2,18 @@
 
 ES modules for Node 22+ and modern browsers with WebAssembly and
 `String.prototype.isWellFormed`. The SDK retains documents in the Rust
-core. Generated bindings are private. The package is unpublished.
+core. Generated bindings are private. The package includes the compiled
+WebAssembly module and TypeScript declarations.
+
+```sh
+npm install @altopelago/note@0.1.0
+```
+
+Consumers need no Rust toolchain. Use Node 24 for repository tests and examples.
 
 ## Build and test
 
-Install stable Rust, Node and the matching wasm-bindgen CLI. From this directory run
+Install stable Rust and Node 24. From `implementations/typescript` in the repository run
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -14,6 +21,7 @@ cargo install wasm-bindgen-cli --version 0.2.130 --locked
 npm ci
 npm test
 npm run test:browser
+npm run test:package
 ```
 
 The browser check uses installed Chrome or the executable in `CHROME_PATH`.
@@ -35,7 +43,7 @@ try {
 }
 ```
 
-The [round-trip example](examples/roundtrip.ts) also demonstrates decoding
+The [round-trip example](https://github.com/AltoPelago/note/blob/v1.0/implementations/typescript/examples/roundtrip.ts) also demonstrates decoding
 and equality. In a browser without a bundler, serve the complete `dist`
 directory, import from `./browser.js` and serve `.wasm` as `application/wasm`.
 The Node entry reads its own sibling WASM asset. Initialization is shared
@@ -45,7 +53,7 @@ within a module instance. Await it before using the synchronous API.
   document. `decodeWire(bytes, limits?)` returns a detached profile and tree
   after syntax checks only.
 - `Note.fromTree(tree, limits?)` copies and validates a plain JSON data tree
-  using the [positional fields](../../specifications/note.md). Use dense
+  using the [positional fields](https://github.com/AltoPelago/note/blob/v1.0/specifications/note.md). Use dense
   arrays, integer tags, null for absence, booleans, strings, unsigned
   decimal strings for u64 and nonempty lowercase hex for bytes. Accessors,
   proxies and concurrently mutated input are outside the API.
@@ -73,10 +81,10 @@ After `await init()`, call `Note.fromAeon(text, limits?)`,
 `Note.fromTelex(text, limits?)` or `Note.fromFilm(bytes, limits?)`.
 Each returns an owned document with the performance profile. Dispose of
 it like a decoded file. `doc.toAeon()` and `doc.toTelex()` return strings.
-`doc.toFilm()` returns a fresh Uint8Array. Run `node examples/interchange.ts`
+`doc.toFilm()` returns a fresh Uint8Array. From the repository SDK directory run `node examples/interchange.ts`
 after building.
 
-The [interchange profile](../../specifications/interoperability.md) defines
+The [interchange profile](https://github.com/AltoPelago/note/blob/v1.0/specifications/interoperability.md) defines
 a restricted subset with a 1 MiB cap. `fileBytes` still governs .note files
 only. Handle `NoteError` on both import and export. Conversion codes include
 `aeon`, `telex`, `film`, `unsupported`, `lossy` and `limit`.

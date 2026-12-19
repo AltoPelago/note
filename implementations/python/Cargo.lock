@@ -23,6 +23,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "altopelago-note-core"
+version = "0.1.0"
+
+[[package]]
+name = "altopelago-note-interop"
+version = "0.1.0"
+dependencies = [
+ "altopelago-aeon-core",
+ "altopelago-aes-telex",
+ "altopelago-note-core",
+ "base64",
+]
+
+[[package]]
 name = "altopelago-sansa-runtime"
 version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -106,25 +120,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
-name = "note-core"
-version = "0.1.0"
-
-[[package]]
-name = "note-interop"
-version = "0.1.0"
-dependencies = [
- "altopelago-aeon-core",
- "altopelago-aes-telex",
- "base64",
- "note-core",
-]
-
-[[package]]
 name = "note-python"
 version = "0.1.0"
 dependencies = [
- "note-core",
- "note-interop",
+ "altopelago-note-core",
+ "altopelago-note-interop",
  "pyo3",
 ]
 
