@@ -3,15 +3,16 @@ use note_core::{Limits, Profile, decode, encode};
 use note_interop::*;
 
 const SOURCE: &str = include_str!("../../../conformance/interop/example.aeon");
-const TELEX: &str = include_str!("../../../conformance/interop/example.telex");
+const LEGACY_TELEX: &str = include_str!("../../../conformance/interop/example.telex");
 const FILM: &str = include_str!("../../../conformance/interop/example.film.hex");
 
 #[test]
 fn shared_vectors() {
     let l = Limits::default();
     let tree = from_aeon(SOURCE, l).unwrap();
-    assert_eq!(to_telex(&tree, l).unwrap(), TELEX);
-    assert_eq!(from_telex(TELEX, l).unwrap(), tree);
+    let canonical = LEGACY_TELEX.replace("header=$.[\"aeon:version\"]", "header=$.version");
+    assert_eq!(to_telex(&tree, l).unwrap(), canonical);
+    assert_eq!(from_telex(&canonical, l).unwrap(), tree);
     let film = to_film(&tree, l).unwrap();
     assert_eq!(
         film.iter().map(|x| format!("{x:02x}")).collect::<String>(),
@@ -22,14 +23,14 @@ fn shared_vectors() {
 }
 
 #[test]
-fn canonical_header_telex_read_is_explicit_and_lossless() {
+fn canonical_header_telex_read_is_default_and_lossless() {
     let limits = Limits::default();
     let context = HeaderMappingContext {
         input_mapping_revision: Some(CANONICAL_HEADER_MAPPING_REVISION),
         route_mapping_revision: Some(CANONICAL_HEADER_MAPPING_REVISION),
         require_document_projection: true,
     };
-    let legacy = aes_cutover::parse_telex(TELEX).unwrap();
+    let legacy = aes_cutover::parse_telex(LEGACY_TELEX).unwrap();
     let canonical = header_cutover::reproject_records(
         &legacy.records,
         &header_cutover::ReprojectionContext {
@@ -48,9 +49,12 @@ fn canonical_header_telex_read_is_explicit_and_lossless() {
     assert!(wire.contains("header=$.version\n"));
     assert_eq!(
         from_telex_canonical(&wire, &context, limits).unwrap(),
-        from_telex(TELEX, limits).unwrap()
+        from_aeon(SOURCE, limits).unwrap()
     );
-    assert!(from_telex(&wire, limits).is_err());
+    assert_eq!(
+        from_telex(&wire, limits).unwrap(),
+        from_aeon(SOURCE, limits).unwrap()
+    );
     for bad in [
         HeaderMappingContext {
             input_mapping_revision: None,
@@ -73,8 +77,8 @@ fn canonical_header_telex_read_is_explicit_and_lossless() {
     // The old address is also a valid canonical literal member. The trusted
     // route pin, rather than the bytes, determines its meaning.
     assert_ne!(
-        from_telex_canonical(TELEX, &context, limits).unwrap(),
-        from_telex(TELEX, limits).unwrap()
+        from_telex_canonical(LEGACY_TELEX, &context, limits).unwrap(),
+        from_telex(&wire, limits).unwrap()
     );
 }
 
@@ -83,23 +87,7 @@ fn canonical_header_literal_and_body_collision_stay_distinct() {
     let limits = Limits::default();
     let source = "aeon:header={\"aeon:poem\"=\"h\"}\n\"aeon:poem\"=\"b\"";
     let expected = from_aeon(source, limits).unwrap();
-    let legacy = to_telex(&expected, limits).unwrap();
-    let parsed = aes_cutover::parse_telex(&legacy).unwrap();
-    let canonical = header_cutover::reproject_records(
-        &parsed.records,
-        &header_cutover::ReprojectionContext {
-            source_mapping_revision: Some(header_cutover::LEGACY_HEADER_MAPPING_REVISION),
-            target_mapping_revision: Some(CANONICAL_HEADER_MAPPING_REVISION),
-        },
-        &parsed.profile,
-        parsed.projection.as_deref(),
-        &[],
-        &Default::default(),
-    )
-    .unwrap();
-    let wire =
-        aes_cutover::encode_telex_with_projection(&canonical, None, parsed.projection.as_deref())
-            .unwrap();
+    let wire = to_telex(&expected, limits).unwrap();
     assert!(wire.contains("header=$.[\"aeon:poem\"]\n"));
     assert!(wire.contains("path=$.[\"aeon:poem\"]\n"));
     let context = HeaderMappingContext {
@@ -111,6 +99,7 @@ fn canonical_header_literal_and_body_collision_stay_distinct() {
         from_telex_canonical(&wire, &context, limits).unwrap(),
         expected
     );
+    assert_eq!(from_telex(&wire, limits).unwrap(), expected);
 }
 
 #[test]
@@ -164,15 +153,21 @@ fn refuse_unrepresentable_trees() {
 fn invalid_transports() {
     let l = Limits::default();
     for bad in [
-        TELEX.replace("aeon.document.v1", "unknown"),
-        TELEX.replace("item[0]\nkind", "item[9]\nkind"),
-        TELEX.replace("value=42", "value=42\nsource=test"),
+        to_telex(&from_aeon(SOURCE, l).unwrap(), l)
+            .unwrap()
+            .replace("aeon.document.v1", "unknown"),
+        to_telex(&from_aeon(SOURCE, l).unwrap(), l)
+            .unwrap()
+            .replace("item[0]\nkind", "item[9]\nkind"),
+        to_telex(&from_aeon(SOURCE, l).unwrap(), l)
+            .unwrap()
+            .replace("value=42", "value=42\nsource=test"),
         "telex.aes=1\nprofile=aes.partial.v1\n".to_owned(),
         SOURCE.to_owned(),
     ] {
         assert!(from_telex(&bad, l).is_err(), "{bad}");
     }
-    assert!(from_film(TELEX.as_bytes(), l).is_err());
+    assert!(from_film(LEGACY_TELEX.as_bytes(), l).is_err());
 }
 
 #[test]
@@ -182,7 +177,10 @@ fn limits() {
     assert_eq!(from_film(&vec![0; MAX_BYTES + 1], l), Err(Error::Limit));
     let low = Limits { records: 1, ..l };
     let tree = from_aeon(SOURCE, l).unwrap();
-    assert_eq!(from_telex(TELEX, low), Err(Error::Limit));
+    assert_eq!(
+        from_telex(&to_telex(&tree, l).unwrap(), low),
+        Err(Error::Limit)
+    );
     assert_eq!(to_aeon(&tree, low), Err(Error::Limit));
     assert_eq!(
         from_film(&to_film(&tree, l).unwrap(), low),
@@ -214,8 +212,18 @@ fn intrinsic_nodes_and_empty_blocks() {
         )
         .telex
         .unwrap();
-        assert_eq!(from_telex(&text, l).unwrap(), tree);
-        assert_eq!(to_telex(&tree, l).unwrap(), text);
+        let canonical = to_telex(&tree, l).unwrap();
+        assert_eq!(from_telex(&canonical, l).unwrap(), tree);
+        if !s.starts_with("aeon:") {
+            assert_eq!(
+                canonical,
+                text.replacen(
+                    "telex.aes=1\n",
+                    "telex.aes=1\nprojection=aeon.document.v1\n",
+                    1
+                )
+            );
+        }
         assert_eq!(from_film(&to_film(&tree, l).unwrap(), l).unwrap(), tree);
     }
     let tree = from_aeon("<tag@{}()>", l).unwrap();
