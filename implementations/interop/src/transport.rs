@@ -147,8 +147,15 @@ pub fn from_telex_canonical(
         return Err(Error::Unsupported);
     }
     bounded(input.len())?;
-    let read = header_cutover::read_telex(input, context, &[], &cutover_budget())
-        .map_err(|_| Error::Telex)?;
+    let read =
+        header_cutover::read_telex(input, context, &[], &cutover_budget()).map_err(|e| match e
+            .code()
+        {
+            "AES_HEADER_REQUIRES_PROJECTION"
+            | "AES_UNSUPPORTED_PROFILE"
+            | "AES_UNSUPPORTED_PROJECTION" => Error::Unsupported,
+            _ => Error::Telex,
+        })?;
     let stream = &read.stream;
     let legacy = header_cutover::reproject_records(
         &stream.records,

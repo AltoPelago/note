@@ -152,17 +152,18 @@ fn refuse_unrepresentable_trees() {
 #[test]
 fn invalid_transports() {
     let l = Limits::default();
+    assert_eq!(
+        from_telex("telex.aes=1\nprofile=aes.partial.v1\n", l),
+        Err(Error::Unsupported)
+    );
+    let canonical = to_telex(&from_aeon(SOURCE, l).unwrap(), l).unwrap();
+    assert_eq!(
+        from_telex(&canonical.replace("aeon.document.v1", "unknown"), l),
+        Err(Error::Unsupported)
+    );
     for bad in [
-        to_telex(&from_aeon(SOURCE, l).unwrap(), l)
-            .unwrap()
-            .replace("aeon.document.v1", "unknown"),
-        to_telex(&from_aeon(SOURCE, l).unwrap(), l)
-            .unwrap()
-            .replace("item[0]\nkind", "item[9]\nkind"),
-        to_telex(&from_aeon(SOURCE, l).unwrap(), l)
-            .unwrap()
-            .replace("value=42", "value=42\nsource=test"),
-        "telex.aes=1\nprofile=aes.partial.v1\n".to_owned(),
+        canonical.replace("item[0]\nkind", "item[9]\nkind"),
+        canonical.replace("value=42", "value=42\nsource=test"),
         SOURCE.to_owned(),
     ] {
         assert!(from_telex(&bad, l).is_err(), "{bad}");
