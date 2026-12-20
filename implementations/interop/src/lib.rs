@@ -3,8 +3,11 @@ mod render;
 mod source;
 mod transport;
 
+pub use aes_cutover::header_cutover::{
+    CANONICAL_HEADER_MAPPING_REVISION, Context as HeaderMappingContext,
+};
 use note_core::{Field as F, Limits, Profile, Record, Tag};
-pub use transport::{from_film, from_telex, to_film, to_telex};
+pub use transport::{from_film, from_telex, from_telex_canonical, to_film, to_telex};
 
 /// Maximum external source or transport size per conversion.
 pub const MAX_BYTES: usize = 1 << 20;
