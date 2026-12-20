@@ -8,6 +8,16 @@ export CARGO_TARGET_DIR="$stage/target"
 export CARGO_NET_OFFLINE=true
 
 cargo package --locked --manifest-path rust/Cargo.toml
+# A Git-pinned AES provider cannot be substituted from crates.io in a packaged
+# interop crate. Keep the core package gate active during the read proof.
+if grep -Eq '^aes-cutover = .*git = ' interop/Cargo.toml; then
+  cd -P "$stage"
+  tar -xzf target/package/altopelago-note-core-0.1.1.crate
+  test -s altopelago-note-core-0.1.1/LICENSE
+  test -s altopelago-note-core-0.1.1/README.md
+  echo 'Interop package rehearsal deferred until the AES provider is published.'
+  exit 0
+fi
 # Only for rehearsal before the core exists on crates.io.
 cargo package --locked --manifest-path interop/Cargo.toml \
   --config "patch.crates-io.altopelago-note-core.path='$PWD/rust'"
