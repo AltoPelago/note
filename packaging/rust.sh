@@ -15,6 +15,22 @@ if grep -Eq '^aes-cutover = .*git = ' interop/Cargo.toml; then
   tar -xzf target/package/altopelago-note-core-0.1.1.crate
   test -s altopelago-note-core-0.1.1/LICENSE
   test -s altopelago-note-core-0.1.1/README.md
+  mkdir -p src/bin
+  cp altopelago-note-core-0.1.1/examples/roundtrip.rs src/bin/
+  cat > Cargo.toml <<'TOML'
+[package]
+name = "note-core-consumer"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+altopelago-note-core = "=0.1.1"
+
+[patch.crates-io]
+altopelago-note-core = { path = "altopelago-note-core-0.1.1" }
+TOML
+  cargo run --bin roundtrip
   echo 'Interop package rehearsal deferred until the AES provider is published.'
   exit 0
 fi
