@@ -15,7 +15,7 @@ const example = {
 };
 adapters.push(example);
 const published = {
-  telex: read('../interop/example.telex'), film: read('../interop/example.film.hex').trim(),
+  telex: read('../interop/example.canonical.telex'), film: read('../interop/example.film.hex').trim(),
 };
 
 function checkInventory(items, accepted, refused, negative) {

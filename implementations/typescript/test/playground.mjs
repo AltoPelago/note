@@ -90,7 +90,7 @@ try {
     assert.equal(await link.getAttribute('rel'), 'noopener');
   }
   const aeon = await fixture('aeon');
-  const telex = await fixture('telex');
+  const telex = await fixture('canonical.telex');
   const film = Buffer.from((await fixture('film.hex')).toString().trim(), 'hex');
   await open('input.aeon', aeon);
   const note = await download('note');

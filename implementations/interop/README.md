@@ -30,26 +30,27 @@ fn main() -> Result<(), note_interop::Error> {
 ```
 
 Conversions can fail for valid documents outside the
-[supported subset](https://github.com/AltoPelago/note/blob/v1.0/specifications/interoperability.md).
+[supported subset](../../specifications/interoperability.md) and the
+[current Telex mapping](../../specifications/interoperability-cutover.md).
 Handle unsupported, lossy and limit errors. The adapter caps input, output
 and retained payload at 1 MiB. Source formatting and comments are not retained.
 
-## Canonical AES header read candidate
+## Canonical AES header Telex
 
-This checkout adds `from_telex_canonical(input, &context, limits)` as an opt-in
-read proof. Supply `HeaderMappingContext` with both input and route revisions
-set to `CANONICAL_HEADER_MAPPING_REVISION` and
-`require_document_projection: true`. The function uses the exact merged AES
-provider revision pinned in `Cargo.toml`, validates the canonical Telex stream,
-reprojects it to the historical mapping, then checks Note reconstruction and
-the reverse projection. The existing `from_telex`, `to_telex`, `from_film` and
-`to_film` remain on their historical mapping.
+`from_telex` and `to_telex` use the canonical header mapping and emit or
+require `projection=aeon.document.v1`. This is a breaking change for Telex
+header addresses. `from_telex_canonical(input, &context, limits)` additionally
+lets callers supply trusted route pins: set both mapping revisions to
+`CANONICAL_HEADER_MAPPING_REVISION` and `require_document_projection: true`.
+The adapter uses the exact merged AES provider revision pinned in `Cargo.toml`,
+validates the canonical Telex stream, checks Note reconstruction and the
+reverse projection. `from_film` and `to_film` retain their current mapping.
 
 The bytes `header=$.["aeon:version"]` are valid as a literal canonical header
 member and as the historical address for `version`. The route pin is therefore
 trusted configuration, not a value inferred from Telex. Note continues to
 reject canonical documents outside its representable interchange subset.
-This candidate uses a Git-pinned AES provider because the canonical reader is
+This candidate uses a Git-pinned AES provider because the canonical mapping is
 not in the released `altopelago-aes-telex` crate. It is not a publishable Note
 interop release until the provider is published and the dependency is pinned
-to that release. Canonical export and Film readback remain separate steps.
+to that release.

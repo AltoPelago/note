@@ -44,14 +44,46 @@ fn project(input: &str, headers: bool) -> Result<String> {
 }
 
 pub fn to_telex(root: &Record, limits: Limits) -> Result<String> {
+    let legacy = to_telex_legacy(root, limits)?;
+    let stream = aes_cutover::parse_telex_with_limits(&legacy, &cutover_budget())
+        .map_err(|_| Error::Telex)?;
+    let revised = header_cutover::reproject_records(
+        &stream.records,
+        &header_cutover::ReprojectionContext {
+            source_mapping_revision: Some(header_cutover::LEGACY_HEADER_MAPPING_REVISION),
+            target_mapping_revision: Some(header_cutover::CANONICAL_HEADER_MAPPING_REVISION),
+        },
+        &stream.profile,
+        Some(AEON_DOCUMENT_PROJECTION),
+        &[],
+        &cutover_budget(),
+    )
+    .map_err(|_| Error::Unsupported)?;
+    let text = aes_cutover::encode_telex_with_projection_and_limits(
+        &revised,
+        None,
+        Some(AEON_DOCUMENT_PROJECTION),
+        &cutover_budget(),
+    )
+    .map_err(|_| Error::Telex)?;
+    bounded(text.len())?;
+    let read = header_cutover::read_telex(&text, &canonical_context(), &[], &cutover_budget())
+        .map_err(|_| Error::Telex)?;
+    if read.stream.records != revised || from_telex(&text, limits)? != *root {
+        return Err(Error::Lossy);
+    }
+    Ok(text)
+}
+
+fn to_telex_legacy(root: &Record, limits: Limits) -> Result<String> {
     let text = project(&to_aeon(root, limits)?, root.fields[0] != F::Absent)?;
-    if from_telex(&text, limits)? != *root {
+    if from_telex_legacy(&text, limits)? != *root {
         return Err(Error::Lossy);
     }
     Ok(text)
 }
 pub fn to_film(root: &Record, limits: Limits) -> Result<Vec<u8>> {
-    let text = to_telex(root, limits)?;
+    let text = to_telex_legacy(root, limits)?;
     let bytes = film::telex_to_film(&text, &[]).map_err(|_| Error::Film)?;
     bounded(bytes.len())?;
     Ok(bytes)
@@ -78,6 +110,18 @@ pub fn from_film(input: &[u8], limits: Limits) -> Result<Record> {
     )
 }
 pub fn from_telex(input: &str, limits: Limits) -> Result<Record> {
+    from_telex_canonical(input, &canonical_context(), limits)
+}
+
+fn canonical_context() -> header_cutover::Context<'static> {
+    header_cutover::Context {
+        input_mapping_revision: Some(header_cutover::CANONICAL_HEADER_MAPPING_REVISION),
+        route_mapping_revision: Some(header_cutover::CANONICAL_HEADER_MAPPING_REVISION),
+        require_document_projection: true,
+    }
+}
+
+fn from_telex_legacy(input: &str, limits: Limits) -> Result<Record> {
     bounded(input.len())?;
     let stream = aes::parse_telex_with_limits(input, &budget()).map_err(|_| Error::Telex)?;
     reconstruct(
@@ -89,7 +133,8 @@ pub fn from_telex(input: &str, limits: Limits) -> Result<Record> {
 }
 
 /// Read a complete canonical-header Telex document under trusted route pins.
-/// The released Note writer and historical readers retain their legacy mapping.
+/// The default Telex reader uses the same canonical revision; this entry point
+/// also lets callers verify their route configuration explicitly.
 pub fn from_telex_canonical(
     input: &str,
     context: &header_cutover::Context<'_>,
@@ -102,8 +147,15 @@ pub fn from_telex_canonical(
         return Err(Error::Unsupported);
     }
     bounded(input.len())?;
-    let read = header_cutover::read_telex(input, context, &[], &cutover_budget())
-        .map_err(|_| Error::Telex)?;
+    let read =
+        header_cutover::read_telex(input, context, &[], &cutover_budget()).map_err(|e| match e
+            .code()
+        {
+            "AES_HEADER_REQUIRES_PROJECTION"
+            | "AES_UNSUPPORTED_PROFILE"
+            | "AES_UNSUPPORTED_PROJECTION" => Error::Unsupported,
+            _ => Error::Telex,
+        })?;
     let stream = &read.stream;
     let legacy = header_cutover::reproject_records(
         &stream.records,
