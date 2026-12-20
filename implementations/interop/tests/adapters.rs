@@ -1,3 +1,4 @@
+use aes_cutover::header_cutover;
 use note_core::{Limits, Profile, decode, encode};
 use note_interop::*;
 
@@ -18,6 +19,98 @@ fn shared_vectors() {
     );
     assert_eq!(from_film(&film, l).unwrap(), tree);
     assert!(from_film(&film[..film.len() - 1], l).is_err());
+}
+
+#[test]
+fn canonical_header_telex_read_is_explicit_and_lossless() {
+    let limits = Limits::default();
+    let context = HeaderMappingContext {
+        input_mapping_revision: Some(CANONICAL_HEADER_MAPPING_REVISION),
+        route_mapping_revision: Some(CANONICAL_HEADER_MAPPING_REVISION),
+        require_document_projection: true,
+    };
+    let legacy = aes_cutover::parse_telex(TELEX).unwrap();
+    let canonical = header_cutover::reproject_records(
+        &legacy.records,
+        &header_cutover::ReprojectionContext {
+            source_mapping_revision: Some(header_cutover::LEGACY_HEADER_MAPPING_REVISION),
+            target_mapping_revision: Some(CANONICAL_HEADER_MAPPING_REVISION),
+        },
+        &legacy.profile,
+        legacy.projection.as_deref(),
+        &[],
+        &Default::default(),
+    )
+    .unwrap();
+    let wire =
+        aes_cutover::encode_telex_with_projection(&canonical, None, legacy.projection.as_deref())
+            .unwrap();
+    assert!(wire.contains("header=$.version\n"));
+    assert_eq!(
+        from_telex_canonical(&wire, &context, limits).unwrap(),
+        from_telex(TELEX, limits).unwrap()
+    );
+    assert!(from_telex(&wire, limits).is_err());
+    for bad in [
+        HeaderMappingContext {
+            input_mapping_revision: None,
+            ..context
+        },
+        HeaderMappingContext {
+            route_mapping_revision: Some(header_cutover::LEGACY_HEADER_MAPPING_REVISION),
+            ..context
+        },
+        HeaderMappingContext {
+            require_document_projection: false,
+            ..context
+        },
+    ] {
+        assert_eq!(
+            from_telex_canonical(&wire, &bad, limits),
+            Err(Error::Unsupported)
+        );
+    }
+    // The old address is also a valid canonical literal member. The trusted
+    // route pin, rather than the bytes, determines its meaning.
+    assert_ne!(
+        from_telex_canonical(TELEX, &context, limits).unwrap(),
+        from_telex(TELEX, limits).unwrap()
+    );
+}
+
+#[test]
+fn canonical_header_literal_and_body_collision_stay_distinct() {
+    let limits = Limits::default();
+    let source = "aeon:header={\"aeon:poem\"=\"h\"}\n\"aeon:poem\"=\"b\"";
+    let expected = from_aeon(source, limits).unwrap();
+    let legacy = to_telex(&expected, limits).unwrap();
+    let parsed = aes_cutover::parse_telex(&legacy).unwrap();
+    let canonical = header_cutover::reproject_records(
+        &parsed.records,
+        &header_cutover::ReprojectionContext {
+            source_mapping_revision: Some(header_cutover::LEGACY_HEADER_MAPPING_REVISION),
+            target_mapping_revision: Some(CANONICAL_HEADER_MAPPING_REVISION),
+        },
+        &parsed.profile,
+        parsed.projection.as_deref(),
+        &[],
+        &Default::default(),
+    )
+    .unwrap();
+    let wire =
+        aes_cutover::encode_telex_with_projection(&canonical, None, parsed.projection.as_deref())
+            .unwrap();
+    assert!(wire.contains("header=$.[\"aeon:poem\"]\n"));
+    assert!(wire.contains("path=$.[\"aeon:poem\"]\n"));
+    let context = HeaderMappingContext {
+        input_mapping_revision: Some(CANONICAL_HEADER_MAPPING_REVISION),
+        route_mapping_revision: Some(CANONICAL_HEADER_MAPPING_REVISION),
+        require_document_projection: true,
+    };
+    assert_eq!(
+        from_telex_canonical(&wire, &context, limits).unwrap(),
+        expected
+    );
 }
 
 #[test]

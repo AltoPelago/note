@@ -102,6 +102,10 @@ limits](specifications/interoperability.md) and the [TypeScript example](impleme
 From `implementations/interop` run `cargo test --locked` and
 `cargo run --locked --example interchange`.
 
+The Rust interop checkout has an opt-in [canonical AES header Telex read
+candidate](implementations/interop/README.md#canonical-aes-header-read-candidate).
+Historical import/export functions retain their existing mapping.
+
 ## Qualification
 
 The [qualification suite](conformance/qualification) exchanges both file profiles

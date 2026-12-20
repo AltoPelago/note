@@ -1,5 +1,6 @@
 use super::*;
 use aeon_core::{CompileToTelexOptions, ExportTelexOptions, SansaSelector as S};
+use aes_cutover::header_cutover;
 use aes_telex::{
     self as aes, AEON_DOCUMENT_PROJECTION, COMPLETE_AES_PROFILE, TelexLimits, TelexRecord, film,
 };
@@ -7,6 +8,16 @@ use render::{metadata, name, quote};
 
 fn budget() -> TelexLimits {
     TelexLimits {
+        max_input_bytes: MAX_BYTES,
+        max_events: 8192,
+        max_path_depth: 48,
+        max_value_nesting_depth: 24,
+        max_decoded_payload_bytes: MAX_BYTES,
+        ..Default::default()
+    }
+}
+fn cutover_budget() -> aes_cutover::TelexLimits {
+    aes_cutover::TelexLimits {
         max_input_bytes: MAX_BYTES,
         max_events: 8192,
         max_path_depth: 48,
@@ -75,6 +86,69 @@ pub fn from_telex(input: &str, limits: Limits) -> Result<Record> {
         stream.projection.as_deref(),
         limits,
     )
+}
+
+/// Read a complete canonical-header Telex document under trusted route pins.
+/// The released Note writer and historical readers retain their legacy mapping.
+pub fn from_telex_canonical(
+    input: &str,
+    context: &header_cutover::Context<'_>,
+    limits: Limits,
+) -> Result<Record> {
+    if context.input_mapping_revision != Some(header_cutover::CANONICAL_HEADER_MAPPING_REVISION)
+        || context.route_mapping_revision != Some(header_cutover::CANONICAL_HEADER_MAPPING_REVISION)
+        || !context.require_document_projection
+    {
+        return Err(Error::Unsupported);
+    }
+    bounded(input.len())?;
+    let read = header_cutover::read_telex(input, context, &[], &cutover_budget())
+        .map_err(|_| Error::Telex)?;
+    let stream = &read.stream;
+    let legacy = header_cutover::reproject_records(
+        &stream.records,
+        &header_cutover::ReprojectionContext {
+            source_mapping_revision: context.input_mapping_revision,
+            target_mapping_revision: Some(header_cutover::LEGACY_HEADER_MAPPING_REVISION),
+        },
+        &stream.profile,
+        stream.projection.as_deref(),
+        &[],
+        &cutover_budget(),
+    )
+    .map_err(|_| Error::Unsupported)?;
+    let legacy_wire = aes_cutover::encode_telex_with_projection_and_limits(
+        &legacy,
+        None,
+        stream.projection.as_deref(),
+        &cutover_budget(),
+    )
+    .map_err(|_| Error::Telex)?;
+    bounded(legacy_wire.len())?;
+    let legacy_stream =
+        aes::parse_telex_with_limits(&legacy_wire, &budget()).map_err(|_| Error::Telex)?;
+    let tree = reconstruct(
+        &legacy_stream.records,
+        &legacy_stream.profile,
+        legacy_stream.projection.as_deref(),
+        limits,
+    )?;
+    let roundtrip = header_cutover::reproject_records(
+        &legacy,
+        &header_cutover::ReprojectionContext {
+            source_mapping_revision: Some(header_cutover::LEGACY_HEADER_MAPPING_REVISION),
+            target_mapping_revision: context.input_mapping_revision,
+        },
+        &stream.profile,
+        stream.projection.as_deref(),
+        &[],
+        &cutover_budget(),
+    )
+    .map_err(|_| Error::Lossy)?;
+    if roundtrip != stream.records {
+        return Err(Error::Lossy);
+    }
+    Ok(tree)
 }
 
 // Consume complete event trees in document order. Reprojection below verifies
