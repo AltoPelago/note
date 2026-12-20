@@ -1,8 +1,8 @@
 # AEON technologies in note
 
-Note stores an AEON document tree. SANSA.address in the storage layer
-covers retained selector values. The query playground resolves addresses
-and evaluates queries on a decoded tree.
+Note stores an AEON document tree. SANSA.address in the storage layer covers
+retained selectors. The query playground evaluates them on a decoded tree.
+The interchange adapter handles WTC literals.
 
 ## [Rust storage and document model](implementations/rust/)
 
@@ -20,6 +20,7 @@ and evaluates queries on a decoded tree.
 - TELEX
 - Film
 - SANSA.address
+- WTC
 
 ## [WASM bindings](implementations/wasm/)
 
@@ -93,6 +94,17 @@ and evaluates queries on a decoded tree.
 - TELEX
 - Film
 
+## [Converter and SANSA playground (browser tests)](implementations/typescript/test/playground.mjs)
+
+- Note
+- AEON
+- AES
+- TELEX
+- Film
+- SANSA.address
+- SANSA.resolve
+- SANSA.query
+
 ## [Storage and interchange benchmark](implementations/interop/examples/measure.rs)
 
 - Note
@@ -105,12 +117,14 @@ and evaluates queries on a decoded tree.
 
 - Note
 - AEON
+- AEON header
 - SANSA.address
 
 ## [Interchange fixtures (tests)](conformance/interop/)
 
 - Note
 - AEON
+- AEON header
 - AES
 - TELEX
 - Film
@@ -119,6 +133,17 @@ and evaluates queries on a decoded tree.
 
 - Note
 - AEON
+- AEON header
+- AES
+- TELEX
+- Film
+- SANSA.address
+
+## [Rust adapter interoperability (tests)](implementations/interop/tests/adapters.rs)
+
+- Note
+- AEON
+- AEON header
 - AES
 - TELEX
 - Film
