@@ -30,7 +30,8 @@ fn main() -> Result<(), note_interop::Error> {
 ```
 
 Conversions can fail for valid documents outside the
-[supported subset](https://github.com/AltoPelago/note/blob/v1.0/specifications/interoperability.md).
+[supported subset](../../specifications/interoperability.md) and the
+[current Telex mapping](../../specifications/interoperability-cutover.md).
 Handle unsupported, lossy and limit errors. The adapter caps input, output
 and retained payload at 1 MiB. Source formatting and comments are not retained.
 
