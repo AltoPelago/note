@@ -204,6 +204,11 @@ fn reconstruct_canonical(
     projection: Option<&str>,
     limits: Limits,
 ) -> Result<Record> {
+    // The intermediate Telex encoder defaults to complete. Check the original
+    // profile before converting header addresses for the source adapter.
+    if profile != COMPLETE_AES_PROFILE {
+        return Err(Error::Unsupported);
+    }
     let legacy = header_cutover::reproject_records(
         records,
         &header_cutover::ReprojectionContext {

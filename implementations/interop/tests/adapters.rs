@@ -7,6 +7,15 @@ const LEGACY_TELEX: &str = include_str!("../../../conformance/interop/example.te
 const FILM: &str = include_str!("../../../conformance/interop/example.canonical.film.hex");
 
 #[test]
+fn partial_streams_cannot_become_complete_documents() {
+    let limits = Limits::default();
+    let film = b"O__\xff\x01\x01\x0eaes.partial.v1\x08\x00\x02\x03$.a\x011";
+    let telex = "telex.aes=1\nprofile=aes.partial.v1\nprojection=aeon.document.v1\n\npath=$.a\nkind=NumberLiteral\nvalue=1\n";
+    assert!(matches!(from_film(film, limits), Err(Error::Unsupported)));
+    assert!(matches!(from_telex(telex, limits), Err(Error::Unsupported)));
+}
+
+#[test]
 fn shared_vectors() {
     let l = Limits::default();
     let tree = from_aeon(SOURCE, l).unwrap();
