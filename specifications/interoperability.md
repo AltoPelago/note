@@ -1,7 +1,7 @@
 # Note 1.0 interchange • optional profile
 
-This adapter profile targets altopelago-aeon-core 0.19.0 and
-altopelago-aes-telex 0.4.1. It leaves the Note wire format and dependency-free
+This adapter profile targets altopelago-aeon-core 0.21.0 and
+altopelago-aes-telex 0.5.0. It leaves the Note wire format and dependency-free
 Rust core unchanged. In Rust, pass a string or Film byte slice and
 `note_core::Limits` to `note_interop::from_aeon`, `from_telex` or `from_film`.
 Pass a Document root record and limits to `to_aeon`, `to_telex` or `to_film`.
