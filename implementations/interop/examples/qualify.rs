@@ -57,7 +57,6 @@ fn provider(source: &str, headers: bool) -> Value {
     )
     .telex
     .expect("provider rejected fixture");
-    let film = aes_telex::film::telex_to_film(&telex, &[]).unwrap();
     let stream = aes_cutover::parse_telex(&telex).unwrap();
     let revised = header_cutover::reproject_records(
         &stream.records,
@@ -77,6 +76,8 @@ fn provider(source: &str, headers: bool) -> Value {
         Some(aes_cutover::AEON_DOCUMENT_PROJECTION),
     )
     .unwrap();
+    let film =
+        aes_cutover::film::telex_to_film(if headers { &canonical } else { &telex }, &[]).unwrap();
     json!({"telex":canonical,"film":hex(&film)})
 }
 

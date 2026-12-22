@@ -4,7 +4,7 @@ use note_interop::*;
 
 const SOURCE: &str = include_str!("../../../conformance/interop/example.aeon");
 const LEGACY_TELEX: &str = include_str!("../../../conformance/interop/example.telex");
-const FILM: &str = include_str!("../../../conformance/interop/example.film.hex");
+const FILM: &str = include_str!("../../../conformance/interop/example.canonical.film.hex");
 
 #[test]
 fn shared_vectors() {
@@ -100,6 +100,9 @@ fn canonical_header_literal_and_body_collision_stay_distinct() {
         expected
     );
     assert_eq!(from_telex(&wire, limits).unwrap(), expected);
+    let film = to_film(&expected, limits).unwrap();
+    assert_eq!(from_film(&film, limits).unwrap(), expected);
+    assert_eq!(aes_cutover::film::film_to_telex(&film, &[]).unwrap(), wire);
 }
 
 #[test]
@@ -216,6 +219,10 @@ fn intrinsic_nodes_and_empty_blocks() {
         let canonical = to_telex(&tree, l).unwrap();
         assert_eq!(from_telex(&canonical, l).unwrap(), tree);
         if !s.starts_with("aeon:") {
+            assert_eq!(
+                to_film(&tree, l).unwrap(),
+                aes_cutover::film::telex_to_film(&text, &[]).unwrap()
+            );
             assert_eq!(
                 canonical,
                 text.replacen(

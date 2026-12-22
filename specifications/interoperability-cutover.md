@@ -1,28 +1,25 @@
-# Current Telex adapter mapping
+# Current Telex and Film adapter mapping
 
 The frozen [Note 1.0 interchange profile](interoperability.md) records the
 historical Telex and Film mapping. Current Note adapters retain the same Note
-file format and supported document subset. Their default Telex read and write
-paths use the canonical AES header mapping from provider revision
-`71b551d932d8dc49db7aeefc58ed9334b6536cb5`. Film read and write paths
-retain the historical mapping.
+file format and supported document subset. Their Telex and Film readers and
+writers use the canonical AES header mapping
+`08397dcbd5a77ab3357906befac4757b9c07496e`. Film uses the tagged layout.
 
-| AEON binding | Telex event address |
+| AEON binding | Telex and Film logical address |
 | --- | --- |
 | `aeon:version = 1` | `header=$.version` |
 | `aeon:header = {"aeon:version" = 1}` | `header=$.["aeon:version"]` |
 | `"aeon:version" = 1` | `path=$.["aeon:version"]` |
 
-Telex export includes `projection=aeon.document.v1` even when the document has
-no header. Telex import requires this projection and treats every header address
-under the canonical mapping. The historical bytes
-`header=$.["aeon:version"]` now name a literal quoted header member, so callers
-must not infer the old shorthand meaning from those bytes. The independent
-canonical [Telex example](../conformance/interop/example.canonical.telex) is the
-current adapter fixture. The frozen [legacy Telex fixture](../conformance/interop/example.telex)
-and [Film fixture](../conformance/interop/example.film.hex) remain for historical
-conformance and Film regression checks.
+Telex requires `aeon.document.v1` even for documents without headers.
+Film selects this projection for documents with headers and preserves
+body-only framing otherwise. A historical address such as `header=$.["aeon:version"]` names a
+literal member today. Use trusted provenance to migrate historical streams
+before import. There is no automatic prefix removal.
 
-The Git-pinned AES provider is not yet a published crate release. The adapter
-cannot be published until the provider is released and the dependency pin is
-updated.
+The current [Telex fixture](../conformance/interop/example.canonical.telex)
+and [Film fixture](../conformance/interop/example.canonical.film.hex) encode
+the same document. The frozen [Telex](../conformance/interop/example.telex)
+and [Film](../conformance/interop/example.film.hex) bytes remain available
+for historical conformance.

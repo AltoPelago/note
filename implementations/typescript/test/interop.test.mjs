@@ -7,7 +7,7 @@ await init();
 const read = ext => readFileSync('../../conformance/interop/example.' + ext, 'utf8');
 const aeon = read('aeon');
 const telex = read('canonical.telex');
-const film = Buffer.from(read('film.hex').trim(), 'hex');
+const film = Buffer.from(read('canonical.film.hex').trim(), 'hex');
 const tree = JSON.parse(read('tree.json'));
 
 for (const [format, load] of [

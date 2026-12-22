@@ -17,7 +17,7 @@ name = "note_interop"
 note-core = { package = "altopelago-note-core", version = "=0.1.1", path = "../rust" }
 aeon-core = { package = "altopelago-aeon-core", version = "=0.19.0" }
 aes-telex = { package = "altopelago-aes-telex", version = "=0.4.1" }
-aes-cutover = { package = "altopelago-aes-telex", git = "https://github.com/AltoPelago/aes", rev = "71b551d932d8dc49db7aeefc58ed9334b6536cb5" }
+aes-cutover = { package = "altopelago-aes-telex", version = "=0.5.0" }
 base64 = "0.22.1"
 
 [lints.rust]

@@ -91,7 +91,7 @@ try {
   }
   const aeon = await fixture('aeon');
   const telex = await fixture('canonical.telex');
-  const film = Buffer.from((await fixture('film.hex')).toString().trim(), 'hex');
+  const film = Buffer.from((await fixture('canonical.film.hex')).toString().trim(), 'hex');
   await open('input.aeon', aeon);
   const note = await download('note');
   assert.equal(note[12], 1);
