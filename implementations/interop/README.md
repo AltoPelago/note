@@ -46,6 +46,6 @@ and `require_document_projection: true`.
 
 The record `header=$.["aeon:version"]` names a literal member, distinct
 from `header=$.version`. Migrate historical files using known provenance.
-The adapter retains a private conversion for the pinned AEON 0.19 source
-compiler and verifies reconstruction by reverse projection. It never
+The adapter uses the canonical AEON 0.21.0 compiler directly and checks
+reconstruction by projecting the recovered document again. It never
 selects an input mapping from the spelling of a key.
