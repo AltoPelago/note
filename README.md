@@ -98,15 +98,14 @@ See the [file and interchange example](implementations/python/examples/roundtrip
 
 The [Rust adapters](implementations/interop), Python bindings and TypeScript SDK import and
 export AEON source, Telex text and Film bytes. See the [supported subset and
-limits](specifications/interoperability.md), the [current Telex mapping](specifications/interoperability-cutover.md)
+limits](specifications/interoperability.md), the [current Telex and Film mapping](specifications/interoperability-cutover.md)
 and the [TypeScript example](implementations/typescript/examples/interchange.ts).
 From `implementations/interop` run `cargo test --locked` and
 `cargo run --locked --example interchange`.
 
-The Rust interop checkout has a [canonical AES header Telex read and write
-candidate](implementations/interop/README.md#canonical-aes-header-telex).
-Film retains its existing mapping. The frozen interchange profile documents
-the historical Telex mapping.
+Both transports use [canonical header addresses](implementations/interop/README.md#canonical-aes-headers).
+Migrate historical streams before importing them. The frozen interchange
+profile records the earlier mapping.
 
 ## Qualification
 

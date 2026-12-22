@@ -8,7 +8,7 @@ version = "0.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32e6f4d6881311740a8a1a2b778a75c1740fe3c8f0d6a5f4cdf4d62ecc01055c"
 dependencies = [
- "altopelago-aes-telex 0.4.1 (registry+https://github.com/rust-lang/crates.io-index)",
+ "altopelago-aes-telex 0.4.1",
  "altopelago-sansa-runtime",
  "sha2",
 ]
@@ -24,8 +24,9 @@ dependencies = [
 
 [[package]]
 name = "altopelago-aes-telex"
-version = "0.4.1"
-source = "git+https://github.com/AltoPelago/aes?rev=71b551d932d8dc49db7aeefc58ed9334b6536cb5#71b551d932d8dc49db7aeefc58ed9334b6536cb5"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1203a2d00489eae4f733823192bdb2f1e54381a6eae13627cbf60af2d7fda1b5"
 dependencies = [
  "sha2",
 ]
@@ -39,8 +40,8 @@ name = "altopelago-note-interop"
 version = "0.1.1"
 dependencies = [
  "altopelago-aeon-core",
- "altopelago-aes-telex 0.4.1 (registry+https://github.com/rust-lang/crates.io-index)",
- "altopelago-aes-telex 0.4.1 (git+https://github.com/AltoPelago/aes?rev=71b551d932d8dc49db7aeefc58ed9334b6536cb5)",
+ "altopelago-aes-telex 0.4.1",
+ "altopelago-aes-telex 0.5.0",
  "altopelago-note-core",
  "base64",
  "serde_json",

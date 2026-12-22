@@ -72,7 +72,7 @@ class Conformance(unittest.TestCase):
     def test_interchange(self):
         source = (EXAMPLE / "example.aeon").read_text(encoding="utf8")
         telex = (EXAMPLE / "example.canonical.telex").read_text(encoding="utf8")
-        film = bytes.fromhex((EXAMPLE / "example.film.hex").read_text(encoding="ascii"))
+        film = bytes.fromhex((EXAMPLE / "example.canonical.film.hex").read_text(encoding="ascii"))
         expected = json.loads((EXAMPLE / "example.tree.json").read_bytes())
         for doc in [Note.from_aeon(source), Note.from_telex(telex), Note.from_film(film)]:
             self.same_tree(doc.to_tree(), expected)

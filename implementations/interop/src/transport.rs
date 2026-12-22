@@ -1,8 +1,8 @@
 use super::*;
 use aeon_core::{CompileToTelexOptions, ExportTelexOptions, SansaSelector as S};
-use aes_cutover::header_cutover;
+use aes_cutover::{film, header_cutover};
 use aes_telex::{
-    self as aes, AEON_DOCUMENT_PROJECTION, COMPLETE_AES_PROFILE, TelexLimits, TelexRecord, film,
+    self as aes, AEON_DOCUMENT_PROJECTION, COMPLETE_AES_PROFILE, TelexLimits, TelexRecord,
 };
 use render::{metadata, name, quote};
 
@@ -44,7 +44,7 @@ fn project(input: &str, headers: bool) -> Result<String> {
 }
 
 pub fn to_telex(root: &Record, limits: Limits) -> Result<String> {
-    let legacy = to_telex_legacy(root, limits)?;
+    let legacy = project_checked_source(root, limits)?;
     let stream = aes_cutover::parse_telex_with_limits(&legacy, &cutover_budget())
         .map_err(|_| Error::Telex)?;
     let revised = header_cutover::reproject_records(
@@ -75,40 +75,72 @@ pub fn to_telex(root: &Record, limits: Limits) -> Result<String> {
     Ok(text)
 }
 
-fn to_telex_legacy(root: &Record, limits: Limits) -> Result<String> {
+fn project_checked_source(root: &Record, limits: Limits) -> Result<String> {
     let text = project(&to_aeon(root, limits)?, root.fields[0] != F::Absent)?;
     if from_telex_legacy(&text, limits)? != *root {
         return Err(Error::Lossy);
     }
     Ok(text)
 }
+fn film_budget() -> film::FilmLimits {
+    film::FilmLimits {
+        max_input_bytes: MAX_BYTES,
+        max_record_bytes: MAX_BYTES,
+        max_field_bytes: MAX_BYTES,
+        max_buffered_bytes: MAX_BYTES,
+    }
+}
+
 pub fn to_film(root: &Record, limits: Limits) -> Result<Vec<u8>> {
-    let text = to_telex_legacy(root, limits)?;
-    let bytes = film::telex_to_film(&text, &[]).map_err(|_| Error::Film)?;
+    // Preserve the body-only Film framing when no header is present.
+    let has_header = root.fields.first().is_some_and(|field| *field != F::Absent);
+    let text = if has_header {
+        to_telex(root, limits)?
+    } else {
+        project_checked_source(root, limits)?
+    };
+    let parsed =
+        aes_cutover::parse_telex_with_limits(&text, &cutover_budget()).map_err(|_| Error::Film)?;
+    let bytes = header_cutover::write_film(
+        &film::FilmStream::from(&parsed),
+        &header_cutover::Context {
+            require_document_projection: has_header,
+            ..canonical_context()
+        },
+        Some(header_cutover::TAGGED_FILM_LAYOUT_REVISION),
+        &[],
+        &film_budget(),
+        &cutover_budget(),
+    )
+    .map_err(|_| Error::Film)?;
     bounded(bytes.len())?;
     Ok(bytes)
 }
+
 pub fn from_film(input: &[u8], limits: Limits) -> Result<Record> {
     bounded(input.len())?;
-    let stream = film::decode_film_with_limits(
+    let context = header_cutover::Context {
+        // A body-only Film stream has no header mapping to interpret.
+        require_document_projection: false,
+        ..canonical_context()
+    };
+    let read = header_cutover::read_film(
         input,
+        &context,
+        Some(header_cutover::TAGGED_FILM_LAYOUT_REVISION),
         &[],
-        &film::FilmLimits {
-            max_input_bytes: MAX_BYTES,
-            max_record_bytes: MAX_BYTES,
-            max_field_bytes: MAX_BYTES,
-            max_buffered_bytes: MAX_BYTES,
-        },
-        &budget(),
+        &film_budget(),
+        &cutover_budget(),
     )
     .map_err(|_| Error::Film)?;
-    reconstruct(
-        &stream.records,
-        &stream.profile,
-        stream.projection.as_deref(),
+    reconstruct_canonical(
+        &read.stream.records,
+        &read.stream.profile,
+        read.stream.projection.as_deref(),
         limits,
     )
 }
+
 pub fn from_telex(input: &str, limits: Limits) -> Result<Record> {
     from_telex_canonical(input, &canonical_context(), limits)
 }
@@ -156,15 +188,35 @@ pub fn from_telex_canonical(
             | "AES_UNSUPPORTED_PROJECTION" => Error::Unsupported,
             _ => Error::Telex,
         })?;
-    let stream = &read.stream;
+    reconstruct_canonical(
+        &read.stream.records,
+        &read.stream.profile,
+        read.stream.projection.as_deref(),
+        limits,
+    )
+}
+
+// The pinned AEON 0.19 source adapter uses historical names internally.
+// Convert once at that boundary, never infer a mapping from user keys.
+fn reconstruct_canonical(
+    records: &[aes_cutover::TelexRecord],
+    profile: &str,
+    projection: Option<&str>,
+    limits: Limits,
+) -> Result<Record> {
+    // The intermediate Telex encoder defaults to complete. Check the original
+    // profile before converting header addresses for the source adapter.
+    if profile != COMPLETE_AES_PROFILE {
+        return Err(Error::Unsupported);
+    }
     let legacy = header_cutover::reproject_records(
-        &stream.records,
+        records,
         &header_cutover::ReprojectionContext {
-            source_mapping_revision: context.input_mapping_revision,
+            source_mapping_revision: Some(header_cutover::CANONICAL_HEADER_MAPPING_REVISION),
             target_mapping_revision: Some(header_cutover::LEGACY_HEADER_MAPPING_REVISION),
         },
-        &stream.profile,
-        stream.projection.as_deref(),
+        profile,
+        projection,
         &[],
         &cutover_budget(),
     )
@@ -172,7 +224,7 @@ pub fn from_telex_canonical(
     let legacy_wire = aes_cutover::encode_telex_with_projection_and_limits(
         &legacy,
         None,
-        stream.projection.as_deref(),
+        projection,
         &cutover_budget(),
     )
     .map_err(|_| Error::Telex)?;
@@ -189,15 +241,15 @@ pub fn from_telex_canonical(
         &legacy,
         &header_cutover::ReprojectionContext {
             source_mapping_revision: Some(header_cutover::LEGACY_HEADER_MAPPING_REVISION),
-            target_mapping_revision: context.input_mapping_revision,
+            target_mapping_revision: Some(header_cutover::CANONICAL_HEADER_MAPPING_REVISION),
         },
-        &stream.profile,
-        stream.projection.as_deref(),
+        profile,
+        projection,
         &[],
         &cutover_budget(),
     )
     .map_err(|_| Error::Lossy)?;
-    if roundtrip != stream.records {
+    if roundtrip != records {
         return Err(Error::Lossy);
     }
     Ok(tree)

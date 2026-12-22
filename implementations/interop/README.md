@@ -31,26 +31,21 @@ fn main() -> Result<(), note_interop::Error> {
 
 Conversions can fail for valid documents outside the
 [supported subset](../../specifications/interoperability.md) and the
-[current Telex mapping](../../specifications/interoperability-cutover.md).
+[current Telex and Film mapping](../../specifications/interoperability-cutover.md).
 Handle unsupported, lossy and limit errors. The adapter caps input, output
 and retained payload at 1 MiB. Source formatting and comments are not retained.
 
-## Canonical AES header Telex
+## Canonical AES headers
 
-`from_telex` and `to_telex` use the canonical header mapping and emit or
-require `projection=aeon.document.v1`. This is a breaking change for Telex
-header addresses. `from_telex_canonical(input, &context, limits)` additionally
-lets callers supply trusted route pins: set both mapping revisions to
-`CANONICAL_HEADER_MAPPING_REVISION` and `require_document_projection: true`.
-The adapter uses the exact merged AES provider revision pinned in `Cargo.toml`,
-validates the canonical Telex stream, checks Note reconstruction and the
-reverse projection. `from_film` and `to_film` retain their current mapping.
+`from_telex`, `to_telex`, `from_film` and `to_film` use the canonical
+mapping from `altopelago-aes-telex` 0.5.0. Telex requires the document
+projection. Film preserves body-only framing for documents without a header.
+`from_telex_canonical(input, &context, limits)` lets callers supply trusted
+route pins. Set both mapping revisions to `CANONICAL_HEADER_MAPPING_REVISION`
+and `require_document_projection: true`.
 
-The bytes `header=$.["aeon:version"]` are valid as a literal canonical header
-member and as the historical address for `version`. The route pin is therefore
-trusted configuration, not a value inferred from Telex. Note continues to
-reject canonical documents outside its representable interchange subset.
-This candidate uses a Git-pinned AES provider because the canonical mapping is
-not in the released `altopelago-aes-telex` crate. It is not a publishable Note
-interop release until the provider is published and the dependency is pinned
-to that release.
+The record `header=$.["aeon:version"]` names a literal member, distinct
+from `header=$.version`. Migrate historical files using known provenance.
+The adapter retains a private conversion for the pinned AEON 0.19 source
+compiler and verifies reconstruction by reverse projection. It never
+selects an input mapping from the spelling of a key.
