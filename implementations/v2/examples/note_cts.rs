@@ -12,7 +12,9 @@ use serde_json::{Value, json};
 use streams::*;
 
 fn tree(v: &Value) -> Result<Record> {
-    let tag = Tag::try_from(v[0].as_u64().ok_or("document")? as u8).map_err(|_| "document")?;
+    let tag =
+        Tag::try_from(u8::try_from(v[0].as_u64().ok_or("document")?).map_err(|_| "document")?)
+            .map_err(|_| "document")?;
     if v.as_array().ok_or("document")?.len() != tag.schema().split_whitespace().count() + 1 {
         return Err("document");
     }

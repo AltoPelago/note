@@ -93,3 +93,50 @@ fn tagged_aeon_carriers_remain_distinct_from_indexed_note() {
     );
     assert!(from_events(&back, Limits::default()).is_err());
 }
+
+#[test]
+fn indexed_reference_targets_follow_body_occurrences_only() {
+    let l = Limits::default();
+    for (text, target) in [
+        ("<a(1,2)>, b=~a[0]", "$.a[0][0]"),
+        ("<a(1,2)>, b=~>a[1]", "$.a[0][1]"),
+        ("<a(<z(1)>)>, b=~a[0][0]", "$.a[0][0][0][0]"),
+        ("<a(1)>, b=~a", "$.a"),
+        ("a=[1], b=~a[0]", "$.a[0]"),
+    ] {
+        let root = from_aeon(text, l).unwrap();
+        let events = to_events(&root, true, l).unwrap();
+        assert_eq!(events.records.last().unwrap().get("value"), Some(target));
+        assert_eq!(from_film(&to_film(&root, l).unwrap(), l).unwrap(), root);
+        let wire = to_telex(&root, l).unwrap();
+        assert_eq!(from_telex(&wire, l).unwrap(), root);
+        if target == "$.a[0][0]" {
+            let invalid = wire.replace("value=$.a[0][0]", "value=$.a[0]");
+            assert_ne!(invalid, wire);
+            assert!(from_telex(&invalid, l).is_err());
+        }
+    }
+}
+
+#[test]
+fn generated_sources_obey_the_same_expansion_budget_before_inspection() {
+    use aes_telex::v2::{self, Nodes};
+    let limits = Limits::default();
+    for count in [32, 54] {
+        let source = (0..count)
+            .map(|i| format!("\"{}{:03}\" = 1", "x".repeat(897), i))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let s = aeon_core::header_prose::inspect(&source, Default::default())
+            .tagged_stream(false)
+            .unwrap();
+        let text = v2::write_telex(&s, Nodes::Indexed, &Default::default()).unwrap();
+        let bytes =
+            v2::write_film(&s, Nodes::Indexed, &Default::default(), &Default::default()).unwrap();
+        let expected = from_aeon(&source, limits);
+        assert_eq!(expected.is_ok(), count == 32);
+        assert_eq!(from_events(&s, limits), expected);
+        assert_eq!(from_telex(&text, limits), expected);
+        assert_eq!(from_film(&bytes, limits), expected);
+    }
+}

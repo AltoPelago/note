@@ -73,7 +73,10 @@ fn project(doc: &Inspection, document: bool) -> Result<FilmStream> {
     let events = doc.project_document().map_err(|_| Error::Aeon)?;
     let mut records = Vec::new();
     let mut paths = HashMap::new();
-    for e in events {
+    // An AEON reference selects the node itself, while a child selector
+    // starts at its synthetic head. Keep both locations for each body node.
+    let mut targets = HashMap::new();
+    for mut e in events {
         if !document && e.plane == SourcePlane::Header {
             return Err(Error::Lossy);
         }
@@ -89,6 +92,13 @@ fn project(doc: &Inspection, document: bool) -> Result<FilmStream> {
                 &e.address[parent.len()..]
             )
         };
+        if e.plane == SourcePlane::Body {
+            targets.insert(e.address.clone(), path.clone());
+        }
+        if matches!(e.kind.as_str(), "CloneReference" | "PointerReference") {
+            let target = e.value.as_ref().ok_or(Error::Lossy)?;
+            e.value = Some(targets.get(target).ok_or(Error::Lossy)?.clone());
+        }
         let key = field(e.plane);
         let (kind, value) = if e.kind == "NodeLiteral" {
             records.push(TelexRecord::new(vec![
@@ -127,6 +137,12 @@ fn project(doc: &Inspection, document: bool) -> Result<FilmStream> {
     Ok(stream)
 }
 
+impl From<header_prose::Failure> for Error {
+    fn from(_: header_prose::Failure) -> Self {
+        Self::Unsupported
+    }
+}
+
 fn recover(s: &FilmStream, limits: Limits) -> Result<Record> {
     v2::validate(s, Nodes::Indexed, &budget()).map_err(|_| Error::Telex)?;
     if s.profile != COMPLETE_AES_PROFILE
@@ -138,6 +154,7 @@ fn recover(s: &FilmStream, limits: Limits) -> Result<Record> {
     }
     let mut events = vec![];
     let mut paths = HashMap::new();
+    let mut targets = HashMap::new();
     for r in &s.records {
         let plane = if r.contains("header") {
             SourcePlane::Header
@@ -171,6 +188,11 @@ fn recover(s: &FilmStream, limits: Limits) -> Result<Record> {
             event.tag = event.value.take();
         } else {
             mapped.push_str(&addr[parent.len()..]);
+            // Only actual body occurrences are referenceable. Never fold
+            // a reference to a synthetic head into a reference to its node.
+            if plane == SourcePlane::Body {
+                targets.insert(addr, mapped.clone());
+            }
         }
         paths.insert((plane, addr), mapped.clone());
         if event.kind == "NodeLiteral" && event.tag.is_none() {
@@ -179,9 +201,17 @@ fn recover(s: &FilmStream, limits: Limits) -> Result<Record> {
         event.address = mapped;
         events.push(event);
     }
-    let doc = aeon_canonical::header_prose::reconstruct_document(&events)
-        .map_err(|_| Error::Unsupported)?;
-    bounded(doc.source.len())?;
+    for event in &mut events {
+        if matches!(event.kind.as_str(), "CloneReference" | "PointerReference") {
+            let target = event.value.as_deref().ok_or(Error::Unsupported)?;
+            event.value = Some(targets.get(target).ok_or(Error::Unsupported)?.clone());
+        }
+    }
+    let doc =
+        aeon_canonical::header_prose::reconstruct_document_checked(&events, options(), |source| {
+            bounded(source.len())?;
+            check_expansion(source)
+        })?;
     let root = tree(&doc, limits)?;
     // Require exact record order, addresses, descriptors and values, ignoring
     // only in-memory ordering of named fields within a single record.
