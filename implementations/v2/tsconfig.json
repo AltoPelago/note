@@ -1,0 +1,8 @@
+{
+  "extends": "../typescript/tsconfig.json",
+  "compilerOptions": {
+    "typeRoots": ["../typescript/node_modules/@types"],
+    "rootDirs": ["../typescript/src", "target/typescript"],
+    "outDir": "target/typescript"
+  }
+}

@@ -1,0 +1,21 @@
+[package]
+name = "note-python"
+version = "0.1.1"
+edition = "2024"
+license = "MIT"
+description = "Native Python extension for Note files and adapters"
+repository = "https://github.com/AltoPelago/note"
+publish = false
+
+[lib]
+path = "../../python/src/lib.rs"
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+note-core = { package = "note-core-v2", version = "=0.1.1", path = "../codec" }
+note-interop = { package = "note-interop-v2", version = "=0.1.1", path = ".." }
+pyo3 = { version = "=0.30.1", features = ["abi3-py312"] }
+
+[lints.rust]
+unsafe_code = "forbid"

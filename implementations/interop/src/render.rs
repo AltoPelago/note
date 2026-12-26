@@ -169,7 +169,7 @@ fn value(v: &Record) -> Result<String> {
 pub fn source(root: &Record) -> Result<String> {
     let mut result = String::new();
     if let F::Node(h) = &root.fields[0] {
-        writeln!(result, "aeon:header = {{{}}}", join(&h.fields[0], binding)?).unwrap();
+        writeln!(result, "{WRAPPER} = {{{}}}", join(&h.fields[0], binding)?).unwrap();
     }
     for item in items(&root.fields[1]) {
         writeln!(result, "{}", binding(record(item))?).unwrap();

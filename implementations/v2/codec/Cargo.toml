@@ -1,0 +1,12 @@
+[package]
+name = "note-core-v2"
+version = "0.1.1"
+edition = "2024"
+publish = false
+
+[lib]
+name = "note_core"
+path = "lib.rs"
+
+[dependencies]
+core-codec = { package = "altopelago-note-core", path = "../../rust" }
