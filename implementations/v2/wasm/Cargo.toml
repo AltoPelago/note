@@ -1,0 +1,16 @@
+[package]
+name = "note-wasm"
+version = "0.1.1"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+path = "../../wasm/src/lib.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+note-core = { package = "note-core-v2", version = "=0.1.1", path = "../codec" }
+note-interop = { package = "note-interop-v2", version = "=0.1.1", path = ".." }
+wasm-bindgen = "=0.2.130"
+js-sys = "=0.3.107"

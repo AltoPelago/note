@@ -1,5 +1,7 @@
 # Note
 
+The [opt-in Note 2.0 development target](implementations/v2/README.md) supports the revised AEON header and prose contracts.
+
 **[Note 1.0 file standard](https://github.com/AltoPelago/note/releases/tag/v1.0)** · [SDK 0.1.1 packages](#implementation-packages) · [Release definition](specifications/1.0.md) · [SHA-256 manifest](specifications/1.0.sha256)
 
 Note (`.note`) stores a retained binary AEON document. Both storage profiles

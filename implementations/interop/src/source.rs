@@ -18,7 +18,9 @@ pub fn convert(bindings: &[Binding]) -> Result<Record> {
             continue;
         }
         let fields = header.get_or_insert_with(Vec::new);
-        if b.key == "aeon:header" {
+        if REVISED {
+            fields.push(header_field(&b.key, b)?);
+        } else if b.key == "aeon:header" {
             if b.structural_id.is_some() || b.datatype.is_some() || !b.attributes.is_empty() {
                 return Err(Error::Unsupported);
             }
@@ -215,6 +217,10 @@ fn value(v: &Value, datatype: Option<&str>) -> Result<F> {
                 })?,
             ],
         ),
+        // The 1.0 provider's enum is exhaustive. Only the 2.0 provider
+        // can supply the independent prose variant.
+        #[allow(unreachable_patterns)]
+        other => extension(other)?,
     })
 }
 

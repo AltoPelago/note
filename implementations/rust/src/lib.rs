@@ -1,9 +1,10 @@
-//! Standalone Note 1.0 codec. See the repository specification for field order.
+//! Standalone Note 1.0 and opt-in [v2] codecs. See the repository specification for field order.
 //! Use [decode] for documents. [decode_wire] only checks positional syntax.
 mod envelope;
 mod model;
 mod positional;
 mod roles;
+pub mod v2;
 
 pub use model::{Field, Record, Tag};
 
@@ -96,7 +97,7 @@ type Result<T> = std::result::Result<T, Error>;
 /// Check the envelope, expand the selected profile and parse the positional tree.
 /// A successful result may still violate document semantics.
 pub fn decode_wire(file: &[u8], limits: Limits) -> Result<Document> {
-    let (profile, raw) = envelope::open(file, limits)?;
+    let (profile, raw) = envelope::open(file, limits, 1)?;
     let root = positional::parse(&raw, limits)?;
     Ok(Document { profile, root })
 }
@@ -117,5 +118,5 @@ pub fn encode(root: &Record, profile: Profile, limits: Limits) -> Result<Vec<u8>
         .min(envelope::staging_limit(profile, limits.file_bytes));
     let raw = positional::serialize(root, staging)?;
     roles::validate(root)?;
-    envelope::wrap(raw, profile, limits)
+    envelope::wrap(raw, profile, limits, 1)
 }
