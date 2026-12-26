@@ -15,14 +15,14 @@ fn wide(block: &[u8], offset: usize) -> u64 {
     )
 }
 
-pub fn open(file: &[u8], limits: Limits) -> Result<(Profile, Cow<'_, [u8]>)> {
+pub fn open(file: &[u8], limits: Limits, major: u16) -> Result<(Profile, Cow<'_, [u8]>)> {
     if file.len() > limits.file_bytes {
         return Err(Error::Limit);
     }
     if file.len() < 28 || !file.starts_with(MAGIC) {
         return Err(Error::Magic);
     }
-    if word(file, 8) != 1 || word(file, 10) != 0 {
+    if word(file, 8) != major || word(file, 10) != 0 {
         return Err(Error::Version);
     }
     let profile = match file[12] {
@@ -132,14 +132,14 @@ pub fn staging_limit(profile: Profile, file_bytes: usize) -> usize {
     }
 }
 
-pub fn wrap(raw: Vec<u8>, profile: Profile, limits: Limits) -> Result<Vec<u8>> {
+pub fn wrap(raw: Vec<u8>, profile: Profile, limits: Limits, major: u16) -> Result<Vec<u8>> {
     let cap = limits.file_bytes;
     if cap < OFFSET {
         return Err(Error::Limit);
     }
     let mut file = vec![0; OFFSET];
     file[..8].copy_from_slice(MAGIC);
-    file[8] = 1;
+    file[8..10].copy_from_slice(&major.to_le_bytes());
     file[12] = profile as u8;
     file[24] = 1;
     file[28] = 1;
