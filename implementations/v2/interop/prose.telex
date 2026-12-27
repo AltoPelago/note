@@ -1,0 +1,26 @@
+telex.aes=2
+projection=aeon.document.v1
+
+header=$.mode
+kind=SymbolicLiteral
+datatype=symbol
+value=transport
+
+header=$.title
+kind=ProseLiteral
+datatype=prose
+value=Field notes
+
+path=$.summary
+kind=ProseLiteral
+datatype=prose
+value=First line\n  Second line
+
+path=$.copy
+kind=ProseLiteral
+value=First line\n  Second line
+
+path=$.plain
+kind=StringLiteral
+datatype=string
+value=First line\n  Second line
