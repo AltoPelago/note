@@ -1,0 +1,13 @@
+:aeon = {
+  mode:symbol = |transport|
+  title:prose = >`
+    Field notes
+  `
+}
+
+summary:prose = >`
+  First line
+    Second line
+`
+copy = >`First line\n  Second line`
+plain:string = "First line\n  Second line"

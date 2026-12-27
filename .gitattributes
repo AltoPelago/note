@@ -4,3 +4,4 @@
 /conformance/*.json text eol=lf
 /conformance/interop/example.* text eol=lf
 /conformance/qualification/adapters.json text eol=lf
+/implementations/v2/interop/* text eol=lf

@@ -1,0 +1,71 @@
+[
+  1,
+  [
+    2,
+    [
+      [
+        3,
+        "mode",
+        [
+          7,
+          null,
+          "symbol",
+          [],
+          [
+            48,
+            "transport"
+          ]
+        ]
+      ],
+      [
+        3,
+        "title",
+        [
+          7,
+          null,
+          "prose",
+          [],
+          [
+            30,
+            "Field notes"
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    [
+      4,
+      "summary",
+      null,
+      "prose",
+      [],
+      [
+        30,
+        "First line\n  Second line"
+      ]
+    ],
+    [
+      4,
+      "copy",
+      null,
+      null,
+      [],
+      [
+        30,
+        "First line\n  Second line"
+      ]
+    ],
+    [
+      4,
+      "plain",
+      null,
+      "string",
+      [],
+      [
+        12,
+        "First line\n  Second line"
+      ]
+    ]
+  ]
+]

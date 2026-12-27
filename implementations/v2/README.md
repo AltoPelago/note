@@ -7,6 +7,8 @@ Both reject the other edition's version pair. A present header must have a
 field. Tag 30 (Rust `v2::PROSE`) retains normalized prose and tag 12 retains
 ordinary strings. The reader and writer reject any non-fixed prose value.
 
+The [regeneration examples](interop/) check both storage profiles, typed and untyped prose and revised header fields.
+
 ## Building the integrated target
 
 This development workspace uses the matching AEON Core and canonical crates
