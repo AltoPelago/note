@@ -1,5 +1,4 @@
 //! Batch driver for trusted qualification fixtures. See conformance/qualification.
-use aes_cutover::header_cutover;
 use note_core::{Field, Limits, Profile, Record};
 use note_interop::{self as adapter, Error};
 use serde_json::{Value, json};
@@ -58,20 +57,9 @@ fn provider(source: &str, headers: bool) -> Value {
     .telex
     .expect("provider rejected fixture");
     let stream = aes_cutover::parse_telex(&telex).unwrap();
-    let revised = header_cutover::reproject_records(
-        &stream.records,
-        &header_cutover::ReprojectionContext {
-            source_mapping_revision: Some(header_cutover::LEGACY_HEADER_MAPPING_REVISION),
-            target_mapping_revision: Some(header_cutover::CANONICAL_HEADER_MAPPING_REVISION),
-        },
-        &stream.profile,
-        Some(aes_cutover::AEON_DOCUMENT_PROJECTION),
-        &[],
-        &Default::default(),
-    )
-    .unwrap();
+    // Core 0.21 emits canonical headers. Only Telex always requires document projection.
     let canonical = aes_cutover::encode_telex_with_projection(
-        &revised,
+        &stream.records,
         None,
         Some(aes_cutover::AEON_DOCUMENT_PROJECTION),
     )

@@ -6,6 +6,11 @@ file format and supported document subset. Their Telex and Film readers and
 writers use the canonical AES header mapping
 `08397dcbd5a77ab3357906befac4757b9c07496e`. Film uses the tagged layout.
 
+Current adapters use `altopelago-aeon-core` 0.21.0 and
+`altopelago-aes-telex` 0.5.0. The compiler emits canonical header
+addresses directly. The provider versions recorded in the frozen profile
+apply to the historical fixtures.
+
 | AEON binding | Telex and Film logical address |
 | --- | --- |
 | `aeon:version = 1` | `header=$.version` |

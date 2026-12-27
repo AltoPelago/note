@@ -1,23 +1,13 @@
 use super::*;
 use aeon_core::{CompileToTelexOptions, ExportTelexOptions, SansaSelector as S};
-use aes_cutover::{film, header_cutover};
-use aes_telex::{
+use aes_cutover::{
     self as aes, AEON_DOCUMENT_PROJECTION, COMPLETE_AES_PROFILE, TelexLimits, TelexRecord,
 };
+use aes_cutover::{film, header_cutover};
 use render::{metadata, name, quote};
 
 fn budget() -> TelexLimits {
     TelexLimits {
-        max_input_bytes: MAX_BYTES,
-        max_events: 8192,
-        max_path_depth: 48,
-        max_value_nesting_depth: 24,
-        max_decoded_payload_bytes: MAX_BYTES,
-        ..Default::default()
-    }
-}
-fn cutover_budget() -> aes_cutover::TelexLimits {
-    aes_cutover::TelexLimits {
         max_input_bytes: MAX_BYTES,
         max_events: 8192,
         max_path_depth: 48,
@@ -44,32 +34,20 @@ fn project(input: &str, headers: bool) -> Result<String> {
 }
 
 pub fn to_telex(root: &Record, limits: Limits) -> Result<String> {
-    let legacy = project_checked_source(root, limits)?;
-    let stream = aes_cutover::parse_telex_with_limits(&legacy, &cutover_budget())
-        .map_err(|_| Error::Telex)?;
-    let revised = header_cutover::reproject_records(
-        &stream.records,
-        &header_cutover::ReprojectionContext {
-            source_mapping_revision: Some(header_cutover::LEGACY_HEADER_MAPPING_REVISION),
-            target_mapping_revision: Some(header_cutover::CANONICAL_HEADER_MAPPING_REVISION),
-        },
-        &stream.profile,
-        Some(AEON_DOCUMENT_PROJECTION),
-        &[],
-        &cutover_budget(),
-    )
-    .map_err(|_| Error::Unsupported)?;
+    let source = project_checked_source(root, limits)?;
+    let stream =
+        aes_cutover::parse_telex_with_limits(&source, &budget()).map_err(|_| Error::Telex)?;
     let text = aes_cutover::encode_telex_with_projection_and_limits(
-        &revised,
+        &stream.records,
         None,
         Some(AEON_DOCUMENT_PROJECTION),
-        &cutover_budget(),
+        &budget(),
     )
     .map_err(|_| Error::Telex)?;
     bounded(text.len())?;
-    let read = header_cutover::read_telex(&text, &canonical_context(), &[], &cutover_budget())
+    let read = header_cutover::read_telex(&text, &canonical_context(), &[], &budget())
         .map_err(|_| Error::Telex)?;
-    if read.stream.records != revised || from_telex(&text, limits)? != *root {
+    if read.stream.records != stream.records || from_telex(&text, limits)? != *root {
         return Err(Error::Lossy);
     }
     Ok(text)
@@ -77,7 +55,7 @@ pub fn to_telex(root: &Record, limits: Limits) -> Result<String> {
 
 fn project_checked_source(root: &Record, limits: Limits) -> Result<String> {
     let text = project(&to_aeon(root, limits)?, root.fields[0] != F::Absent)?;
-    if from_telex_legacy(&text, limits)? != *root {
+    if from_projected_telex(&text, limits)? != *root {
         return Err(Error::Lossy);
     }
     Ok(text)
@@ -99,8 +77,7 @@ pub fn to_film(root: &Record, limits: Limits) -> Result<Vec<u8>> {
     } else {
         project_checked_source(root, limits)?
     };
-    let parsed =
-        aes_cutover::parse_telex_with_limits(&text, &cutover_budget()).map_err(|_| Error::Film)?;
+    let parsed = aes_cutover::parse_telex_with_limits(&text, &budget()).map_err(|_| Error::Film)?;
     let bytes = header_cutover::write_film(
         &film::FilmStream::from(&parsed),
         &header_cutover::Context {
@@ -110,7 +87,7 @@ pub fn to_film(root: &Record, limits: Limits) -> Result<Vec<u8>> {
         Some(header_cutover::TAGGED_FILM_LAYOUT_REVISION),
         &[],
         &film_budget(),
-        &cutover_budget(),
+        &budget(),
     )
     .map_err(|_| Error::Film)?;
     bounded(bytes.len())?;
@@ -130,10 +107,10 @@ pub fn from_film(input: &[u8], limits: Limits) -> Result<Record> {
         Some(header_cutover::TAGGED_FILM_LAYOUT_REVISION),
         &[],
         &film_budget(),
-        &cutover_budget(),
+        &budget(),
     )
     .map_err(|_| Error::Film)?;
-    reconstruct_canonical(
+    reconstruct(
         &read.stream.records,
         &read.stream.profile,
         read.stream.projection.as_deref(),
@@ -153,7 +130,7 @@ fn canonical_context() -> header_cutover::Context<'static> {
     }
 }
 
-fn from_telex_legacy(input: &str, limits: Limits) -> Result<Record> {
+fn from_projected_telex(input: &str, limits: Limits) -> Result<Record> {
     bounded(input.len())?;
     let stream = aes::parse_telex_with_limits(input, &budget()).map_err(|_| Error::Telex)?;
     reconstruct(
@@ -180,79 +157,18 @@ pub fn from_telex_canonical(
     }
     bounded(input.len())?;
     let read =
-        header_cutover::read_telex(input, context, &[], &cutover_budget()).map_err(|e| match e
-            .code()
-        {
+        header_cutover::read_telex(input, context, &[], &budget()).map_err(|e| match e.code() {
             "AES_HEADER_REQUIRES_PROJECTION"
             | "AES_UNSUPPORTED_PROFILE"
             | "AES_UNSUPPORTED_PROJECTION" => Error::Unsupported,
             _ => Error::Telex,
         })?;
-    reconstruct_canonical(
+    reconstruct(
         &read.stream.records,
         &read.stream.profile,
         read.stream.projection.as_deref(),
         limits,
     )
-}
-
-// The pinned AEON 0.19 source adapter uses historical names internally.
-// Convert once at that boundary, never infer a mapping from user keys.
-fn reconstruct_canonical(
-    records: &[aes_cutover::TelexRecord],
-    profile: &str,
-    projection: Option<&str>,
-    limits: Limits,
-) -> Result<Record> {
-    // The intermediate Telex encoder defaults to complete. Check the original
-    // profile before converting header addresses for the source adapter.
-    if profile != COMPLETE_AES_PROFILE {
-        return Err(Error::Unsupported);
-    }
-    let legacy = header_cutover::reproject_records(
-        records,
-        &header_cutover::ReprojectionContext {
-            source_mapping_revision: Some(header_cutover::CANONICAL_HEADER_MAPPING_REVISION),
-            target_mapping_revision: Some(header_cutover::LEGACY_HEADER_MAPPING_REVISION),
-        },
-        profile,
-        projection,
-        &[],
-        &cutover_budget(),
-    )
-    .map_err(|_| Error::Unsupported)?;
-    let legacy_wire = aes_cutover::encode_telex_with_projection_and_limits(
-        &legacy,
-        None,
-        projection,
-        &cutover_budget(),
-    )
-    .map_err(|_| Error::Telex)?;
-    bounded(legacy_wire.len())?;
-    let legacy_stream =
-        aes::parse_telex_with_limits(&legacy_wire, &budget()).map_err(|_| Error::Telex)?;
-    let tree = reconstruct(
-        &legacy_stream.records,
-        &legacy_stream.profile,
-        legacy_stream.projection.as_deref(),
-        limits,
-    )?;
-    let roundtrip = header_cutover::reproject_records(
-        &legacy,
-        &header_cutover::ReprojectionContext {
-            source_mapping_revision: Some(header_cutover::LEGACY_HEADER_MAPPING_REVISION),
-            target_mapping_revision: Some(header_cutover::CANONICAL_HEADER_MAPPING_REVISION),
-        },
-        profile,
-        projection,
-        &[],
-        &cutover_budget(),
-    )
-    .map_err(|_| Error::Lossy)?;
-    if roundtrip != records {
-        return Err(Error::Lossy);
-    }
-    Ok(tree)
 }
 
 // Consume complete event trees in document order. Reprojection below verifies
@@ -300,13 +216,7 @@ fn reconstruct(
             .count();
         let attr = parsed.selectors.iter().rev().nth(1) == Some(&S::AttributeSpace);
         let key = match parsed.selectors.last() {
-            Some(S::Member { name, .. }) => Some(if header && depth == 1 {
-                name.strip_prefix("aeon:")
-                    .ok_or(Error::Unsupported)?
-                    .to_owned()
-            } else {
-                name.clone()
-            }),
+            Some(S::Member { name, .. }) => Some(name.clone()),
             Some(S::Position { .. }) => None,
             _ => return Err(Error::Unsupported),
         };
@@ -389,12 +299,6 @@ fn emit(iter: &mut std::iter::Peekable<std::slice::Iter<'_, Event<'_>>>) -> Resu
     let rhs = match kind {
         "NodeLiteral" => {
             let tag = r.get("tag").ok_or(Error::Telex)?;
-            // The compiler qualifies top-level header tags as well as paths.
-            let tag = if event.header && event.depth == 1 {
-                tag.strip_prefix("aeon:").ok_or(Error::Unsupported)?
-            } else {
-                tag
-            };
             return Ok(format!("<{}{meta}({joined})>", name(tag)));
         }
         "TupleLiteral" => format!("({joined})"),
