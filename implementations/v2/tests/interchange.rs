@@ -140,3 +140,11 @@ fn generated_sources_obey_the_same_expansion_budget_before_inspection() {
         assert_eq!(from_film(&bytes, limits), expected);
     }
 }
+
+#[test]
+fn retain_source_hex_spelling() {
+    let limits = Limits::default();
+    let root = from_aeon("x=#Ca_Fe", limits).unwrap();
+    assert_ne!(root, from_aeon("x=#CaFe", limits).unwrap());
+    assert!(to_aeon(&root, limits).unwrap().contains("#Ca_Fe"));
+}
