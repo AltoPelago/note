@@ -140,7 +140,7 @@ fn value(v: &Value, datatype: Option<&str>) -> Result<F> {
         SymbolicLiteral { value, .. } => scalar(Tag::Symbol, value),
         ToggleLiteral { raw } => scalar(Tag::Toggle, raw),
         BooleanLiteral { raw } => scalar(Tag::Boolean, raw),
-        HexLiteral { raw } => scalar(Tag::Hex, raw),
+        HexLiteral { raw, .. } => scalar(Tag::Hex, raw),
         SeparatorLiteral { raw } => scalar(Tag::Separator, raw),
         EncodingLiteral { raw } => encoding(raw, datatype)?,
         RadixLiteral { raw } => scalar(Tag::Radix, raw),
