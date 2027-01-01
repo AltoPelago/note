@@ -1,9 +1,9 @@
 [package]
 name = "altopelago-note-core"
-version = "0.1.1"
+version = "0.2.0-rc.1"
 edition = "2024"
 license = "MIT"
-description = "Standalone Note 1.0 binary document codec"
+description = "Standalone Note 1.0 and 2.0 binary document codecs"
 repository = "https://github.com/AltoPelago/note"
 readme = "README.md"
 keywords = ["note", "aeon", "serialization"]

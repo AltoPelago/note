@@ -34,6 +34,8 @@ dependencies = [
 [[package]]
 name = "altopelago-note-core"
 version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6bf227500b571fe121c4da18cdbee97f7a3b79935f83cb017b23578f121a53b0"
 
 [[package]]
 name = "altopelago-note-interop"

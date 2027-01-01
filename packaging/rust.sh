@@ -8,34 +8,32 @@ export CARGO_TARGET_DIR="$stage/target"
 export CARGO_NET_OFFLINE=true
 
 cargo package --locked --manifest-path rust/Cargo.toml
-# Only for rehearsal before the core exists on crates.io.
-cargo package --locked --manifest-path interop/Cargo.toml \
-  --config "patch.crates-io.altopelago-note-core.path='$PWD/rust'"
+cargo package --locked --manifest-path interop/Cargo.toml
 
-cd -P "$stage"
-for name in core interop; do
-  tar -xzf "target/package/altopelago-note-$name-0.1.1.crate"
-  test -s "altopelago-note-$name-0.1.1/LICENSE"
-  test -s "altopelago-note-$name-0.1.1/README.md"
-done
-# Exercise only the unpacked crates, including the shipped examples.
-mkdir -p src/bin
-cp altopelago-note-core-0.1.1/examples/roundtrip.rs src/bin/
-cp altopelago-note-interop-0.1.1/examples/interchange.rs src/bin/
-cat > Cargo.toml <<'TOML'
+# Use independent consumers. The Note 1.0 adapter pins published core 0.1.1.
+check_example() {
+  local crate="altopelago-note-$1-$2" example="$3"
+  cd -P "$stage"
+  tar -xzf "target/package/$crate.crate"
+  test -s "$crate/LICENSE"
+  test -s "$crate/README.md"
+  mkdir -p "$1/src"
+  cp "$crate/examples/$example.rs" "$1/src/main.rs"
+  cat > "$1/Cargo.toml" <<TOML
 [package]
-name = "note-consumer"
+name = "note-$1-consumer"
 version = "0.0.0"
 edition = "2024"
 publish = false
 
 [dependencies]
-altopelago-note-core = "=0.1.1"
-altopelago-note-interop = "=0.1.1"
-
-[patch.crates-io]
-altopelago-note-core = { path = "altopelago-note-core-0.1.1" }
-altopelago-note-interop = { path = "altopelago-note-interop-0.1.1" }
+altopelago-note-$1 = { version = "=$2", path = "../$crate" }
 TOML
-cargo run --bin roundtrip
-cargo run --locked --bin interchange
+  if [[ "$1" == interop ]]; then
+    echo 'altopelago-note-core = "=0.1.1"' >> "$1/Cargo.toml"
+  fi
+  cargo run --manifest-path "$1/Cargo.toml"
+}
+
+check_example core 0.2.0-rc.1 roundtrip
+check_example interop 0.1.1 interchange
