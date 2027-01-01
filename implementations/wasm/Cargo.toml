@@ -9,7 +9,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-note-core = { package = "altopelago-note-core", version = "=0.1.1", path = "../rust" }
+note-core = { package = "altopelago-note-core", version = "=0.1.1" }
 note-interop = { package = "altopelago-note-interop", version = "=0.1.1", path = "../interop" }
 wasm-bindgen = "=0.2.130"
 js-sys = "=0.3.107"

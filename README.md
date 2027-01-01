@@ -1,6 +1,8 @@
 # Note
 
-The [opt-in Note 2.0 development target](implementations/v2/README.md) supports the revised AEON header and prose contracts.
+The [Rust storage candidate](implementations/rust) adds opt-in Note 2.0 via
+`note_core::v2`. The [Note 2.0 adapters and bindings](implementations/v2/README.md)
+remain private development targets. The published SDKs below use Note 1.0.
 
 **[Note 1.0 file standard](https://github.com/AltoPelago/note/releases/tag/v1.0)** · [SDK 0.1.1 packages](#implementation-packages) · [Release definition](specifications/1.0.md) · [SHA-256 manifest](specifications/1.0.sha256)
 

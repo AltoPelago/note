@@ -1,5 +1,16 @@
 # Prepare Note packages
 
+## Storage candidate
+
+Only `altopelago-note-core` is staged at `0.2.0-rc.1`. Run the Rust
+rehearsal below to exercise the unpacked candidate, including Note 2.0,
+and the separate Note 1.0 interop example. The historical adapters,
+Python extension and WASM bridge resolve the published 0.1.1 core
+independently. Do not dispatch interop, npm or PyPI for this candidate.
+The private 2.0 adapter requires an unpublished canonical dependency.
+
+## Published SDK
+
 The file standard is [Note 1.0](https://github.com/AltoPelago/note/tree/v1.0).
 The SDK version is 0.1.1. The standard tag predates these
 packaging changes. Select a reviewed package commit on main and record its
@@ -62,7 +73,7 @@ OIDC access. Only the selected publishing job requests an identity token.
    blindly rerun a partial PyPI upload. Reconcile already published files
    against the hashes before planning recovery. Skip successful targets.
 
-The examples below describe local checks for 0.1.1. Use current filenames
+The examples below cover the storage candidate and SDK 0.1.1. Use current filenames
 when preparing another version.
 
 ## crates.io
@@ -76,9 +87,8 @@ bash packaging/rust.sh
 cargo publish --dry-run --locked --manifest-path implementations/rust/Cargo.toml
 ```
 
-The rehearsal packages both crates offline, temporarily supplying the
-unpublished core via a Cargo patch. A fresh consumer runs the shipped
-examples against both unpacked crates. Cargo may report skipped fixtures,
+The rehearsal packages both crates offline. Separate consumers run the
+shipped examples against each unpacked crate with its own core version. Cargo may report skipped fixtures,
 tests and the qualification driver because they are checkout-only targets.
 
 When publication is authorized, publish **altopelago-note-core** first.

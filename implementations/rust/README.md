@@ -1,21 +1,28 @@
 # altopelago-note-core
 
-Standalone Rust implementation of the [Note wire](https://github.com/AltoPelago/note/blob/v1.0/specifications/note.md)
+This standalone Rust storage candidate supports Note 1.0 at the crate root
+and Note 2.0 in `note_core::v2`. The default operations retain the
+[Note 1.0 wire](https://github.com/AltoPelago/note/blob/v1.0/specifications/note.md)
 and [document](https://github.com/AltoPelago/note/blob/v1.0/specifications/document.md) specifications. The crate has no
 runtime dependencies. Tests use serde_json to consume the repository fixtures.
 The crate API is versioned independently of the standard.
 
 ```toml
 [dependencies]
-altopelago-note-core = "0.1.1"
+altopelago-note-core = "=0.2.0-rc.1"
 ```
 
 Use `cargo tree -i altopelago-note-core` in the consuming project to
-check the resolved version. When using the interop crate, upgrade both
-dependencies together because interop pins its core version exactly.
+check the resolved version. Select the edition before reading or writing.
+Use `note_core::v2::{decode, validate, encode}` for Note 2.0 in either
+storage profile. A present header requires at least one field.
+`Tag::String` (12) preserves ordinary text and `v2::PROSE` (30) requires
+already normalized prose. Readers reject the other edition's version pair.
 
-Import `note_core` in Rust. Add `altopelago-note-interop` for AEON, Telex
-and Film. The core itself requires no adapter or source compiler.
+The candidate contains storage only. AEON, Events, Telex and Film conversions
+and generated bindings are outside this release. Projects using
+`altopelago-note-interop` 0.1.1 for Note 1.0 should keep the matching
+core 0.1.1. The two core versions have distinct Rust types.
 
 Run these commands from `implementations/rust` in the repository with a current stable Rust toolchain.
 
@@ -26,8 +33,8 @@ cargo test --locked
 cargo run --locked --example roundtrip
 ```
 
-The [example](https://github.com/AltoPelago/note/blob/v1.0/implementations/rust/examples/roundtrip.rs) constructs an ordered binding, encodes it
-in both profiles and checks the recovered document. Use `decode` for normal
+The shipped `examples/roundtrip.rs` checks both editions and storage
+profiles, including header strings and prose in Note 2.0. Use `decode` for normal
 reads. `decode_wire` checks positional syntax only and can yield trees that
 `encode` rejects. Use `encode` to validate and write a complete document.
 It omits unknown optional sections. Neither operation compiles AEON,
